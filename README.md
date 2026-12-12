@@ -1,0 +1,56 @@
+# Blind Taste Test
+
+Which AI model is best at *your* team's work? Send a real prompt to four models from four makers at once. Your team ranks the answers without knowing who wrote them. Then the labels come off: who wrote what, how fast it was, and what it cost. Every vote moves your team's own leaderboard, per kind of task.
+
+Built for Netlify Unwrapped, week 2 (work tools).
+
+## How it uses Netlify
+
+- **AI Gateway** sends each prompt to Claude Sonnet 5.5, GPT-6.1 Sol, Gemini 3.8 Flash and Qwen4 35B (through OpenRouter). There are no API keys in this repo: AI Gateway injects each provider's key and base URL into the functions.
+- **Netlify Database** keeps teams, tastings, the answers, votes, and each team's Elo ratings. Migrations live in `netlify/database/migrations` and run on deploy.
+- **Netlify Functions** serve the API. Each model runs in its own function call, so answers appear as each model finishes and no call hits a timeout waiting for the slowest.
+
+## How a tasting works
+
+1. Someone on the team writes a prompt and picks a task type (email, code, summary, analysis, brainstorm).
+2. The server shuffles the four models into slots A to D. The browser only ever sees slot letters until it votes.
+3. The browser asks each slot to run. Each call claims its slot in the database first, so a model never runs twice.
+4. Each teammate ranks the answers. A ranking of n answers counts as every pairwise game between them, and updates Elo for that team and task type inside one transaction.
+5. After voting, the reveal shows each model, its speed, its tokens, its estimated cost and the team's average place.
+
+## Run it
+
+```bash
+npm install
+npx netlify login            # once
+npx netlify init             # create or link the site
+npx netlify deploy --prod    # AI Gateway activates after the first production deploy
+npx netlify dev              # local dev, with the database and AI Gateway
+```
+
+Check that every model in the lineup answers:
+
+```bash
+npx netlify dev:exec npx tsx scripts/check-gateway.ts
+```
+
+Tests:
+
+```bash
+npm test                                         # unit tests
+NETLIFY_DB_URL=postgres://... npm test           # plus the API tests against a real Postgres
+```
+
+## Settings
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `ROUNDS_PER_TEAM_PER_DAY` | 12 | Tastings a team can start in 24 hours |
+| `ROUNDS_PER_DAY_TOTAL` | 150 | Tastings across the whole site in 24 hours |
+| `MODEL_CALL_TIMEOUT_MS` | 25000 | How long one model gets to answer |
+
+The lineup and the price table are in `lib/models.ts`. Costs show only once prices are filled in there, from each maker's published price list.
+
+## Privacy
+
+AI Gateway does not store prompts or answers. This app does: they are kept in the team's database so the team can vote. The form asks people not to paste anything confidential.
