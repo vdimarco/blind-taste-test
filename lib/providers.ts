@@ -16,7 +16,7 @@ const SYSTEM =
 
 function env(name: string): string {
   const v = process.env[name];
-  if (!v) throw new Error(`${name} is not set. AI Gateway sets it after the site's first production deploy.`);
+  if (!v) throw new Error(`${name} is not set. AI Gateway sets it on deploys made after the site's first production deploy, so redeploy once.`);
   return v.replace(/\/+$/, "");
 }
 

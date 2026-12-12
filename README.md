@@ -24,7 +24,8 @@ Built for Netlify Unwrapped, week 2 (work tools).
 npm install
 npx netlify login            # once
 npx netlify init             # create or link the site
-npx netlify deploy --prod    # AI Gateway activates after the first production deploy
+npx netlify deploy --prod    # AI Gateway activates after the first production deploy;
+                             # deploy once more so the functions get its keys
 npx netlify dev              # local dev, with the database and AI Gateway
 ```
 
