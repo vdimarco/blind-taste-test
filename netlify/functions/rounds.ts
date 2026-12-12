@@ -11,11 +11,13 @@ export default (req: Request) =>
     if (req.method === "GET") {
       const rows = await db().sql<{
         id: string; task_type: string; prompt: string; created_at: string; author: string;
-        votes: number; done: number; i_voted: boolean;
+        votes: number; done: number; settled: number; total: number; i_voted: boolean;
       }>`
         SELECT r.id, r.task_type, left(r.prompt, 160) AS prompt, r.created_at, m.display_name AS author,
           (SELECT count(*)::int FROM votes v WHERE v.round_id = r.id) AS votes,
           (SELECT count(*)::int FROM answers a WHERE a.round_id = r.id AND a.status = 'done') AS done,
+          (SELECT count(*)::int FROM answers a WHERE a.round_id = r.id AND a.status IN ('done', 'failed')) AS settled,
+          (SELECT count(*)::int FROM answers a WHERE a.round_id = r.id) AS total,
           EXISTS (SELECT 1 FROM votes v WHERE v.round_id = r.id AND v.member_id = ${me.id}) AS i_voted
         FROM rounds r JOIN members m ON m.id = r.author_id
         WHERE r.team_id = ${me.team_id}

@@ -24,7 +24,7 @@ export interface Team { id: string; name: string; joinCode: string }
 export interface MeResp { member: { id: string; displayName: string }; team: Team }
 export interface RoundSummary {
   id: string; task_type: string; prompt: string; created_at: string; author: string;
-  votes: number; done: number; i_voted: boolean;
+  votes: number; done: number; settled: number; total: number; i_voted: boolean;
 }
 export interface Answer {
   slot: string; status: string; text: string | null;

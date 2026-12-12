@@ -11,15 +11,21 @@ export interface ModelSpec {
   provider: Provider;
   // US dollars per million tokens, from the maker's published price list.
   // Leave null until checked: the reveal then shows tokens but no cost.
+  // Prices checked 2026-12-12:
+  //   Claude Sonnet 5.5: $2 / $10 (Anthropic API pricing)
+  //   GPT-6.1 Sol: $2 / $10 (OpenAI standard rate, as reported Oct 2026)
+  //   Gemini 3.8 Flash: $0.75 / $3.75 until 2026-12-31, then $1.50 / $7.50 (Google AI Studio pricing)
+  //   Qwen4 35B A3B: $0.024 / $0.144 (OpenRouter listing; the routed provider can vary)
+  // AI Gateway bills in credits, so these are estimates, not what Netlify charges.
   priceIn: number | null;
   priceOut: number | null;
 }
 
 export const LINEUP: ModelSpec[] = [
-  { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", maker: "Anthropic", provider: "anthropic", priceIn: null, priceOut: null },
-  { id: "gpt-6.1-sol", label: "GPT-6.1 Sol", maker: "OpenAI", provider: "openai", priceIn: null, priceOut: null },
-  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash", maker: "Google", provider: "gemini", priceIn: null, priceOut: null },
-  { id: "qwen/qwen4-35b-a3b", label: "Qwen4 35B", maker: "Qwen (open model)", provider: "openrouter", priceIn: null, priceOut: null },
+  { id: "claude-sonnet-5-5", label: "Claude Sonnet 5.5", maker: "Anthropic", provider: "anthropic", priceIn: 2, priceOut: 10 },
+  { id: "gpt-6.1-sol", label: "GPT-6.1 Sol", maker: "OpenAI", provider: "openai", priceIn: 2, priceOut: 10 },
+  { id: "gemini-3.8-flash", label: "Gemini 3.8 Flash", maker: "Google", provider: "gemini", priceIn: 0.75, priceOut: 3.75 },
+  { id: "qwen/qwen4-35b-a3b", label: "Qwen4 35B", maker: "Qwen (open model)", provider: "openrouter", priceIn: 0.024, priceOut: 0.144 },
 ];
 
 export const TASK_TYPES = ["email", "code", "summary", "analysis", "brainstorm"] as const;

@@ -149,7 +149,8 @@ async function homePage() {
   );
   try {
     const { rounds } = await api<{ rounds: RoundSummary[] }>("/api/rounds");
-    const open = rounds.filter((r) => !r.i_voted);
+    // A tasting that finished with fewer than two answers has nothing to rank.
+    const open = rounds.filter((r) => !r.i_voted && !(r.settled >= r.total && r.done < 2));
     mount(
       waiting,
       ...(open.length
@@ -173,6 +174,7 @@ function roundRow(r: RoundSummary) {
       { class: "meta" },
       `${r.author} · ${ago(r.created_at)} · ${r.votes} vote${r.votes === 1 ? "" : "s"}`,
       r.i_voted ? " · voted" : "",
+      r.settled >= r.total && r.done < 2 ? " · no answers came back" : "",
     ),
   );
 }
