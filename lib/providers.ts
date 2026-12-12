@@ -14,8 +14,14 @@ const SYSTEM =
   "You are answering a real work request from a team. Answer directly and well. " +
   "Do not say which model or company you are, and do not refer to yourself.";
 
+// Netlify Functions expose variables through Netlify.env; fall back to process.env.
+export function readEnv(name: string): string | undefined {
+  const netlify = (globalThis as { Netlify?: { env?: { get(n: string): string | undefined } } }).Netlify;
+  return netlify?.env?.get(name) ?? process.env[name];
+}
+
 function env(name: string): string {
-  const v = process.env[name];
+  const v = readEnv(name);
   if (!v) throw new Error(`${name} is not set. AI Gateway sets it on deploys made after the site's first production deploy, so redeploy once.`);
   return v.replace(/\/+$/, "");
 }
