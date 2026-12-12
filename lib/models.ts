@@ -34,7 +34,9 @@ export type TaskType = (typeof TASK_TYPES)[number];
 export const SLOTS = ["A", "B", "C", "D"] as const;
 export type Slot = (typeof SLOTS)[number];
 
-export const MAX_OUTPUT_TOKENS = 900;
+// Room for the answer plus the model's own thinking, which counts against
+// this limit on most providers. 900 was too low: thinking used it all up.
+export const MAX_OUTPUT_TOKENS = 4000;
 export const MAX_PROMPT_CHARS = 4000;
 
 export function findModel(id: string): ModelSpec | undefined {

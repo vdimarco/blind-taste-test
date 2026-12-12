@@ -8,6 +8,7 @@ export interface Completion {
   text: string;
   inputTokens: number;
   outputTokens: number;
+  cutOff?: boolean; // the answer stopped at the length limit
 }
 
 const SYSTEM =
@@ -51,7 +52,12 @@ export async function complete(spec: ModelSpec, prompt: string, signal: AbortSig
         .filter((b: { type: string }) => b.type === "text")
         .map((b: { text: string }) => b.text)
         .join("");
-      return { text, inputTokens: j.usage?.input_tokens ?? 0, outputTokens: j.usage?.output_tokens ?? 0 };
+      return {
+        text,
+        inputTokens: j.usage?.input_tokens ?? 0,
+        outputTokens: j.usage?.output_tokens ?? 0,
+        cutOff: j.stop_reason === "max_tokens",
+      };
     }
     case "openai":
     case "openrouter": {
@@ -79,6 +85,7 @@ export async function complete(spec: ModelSpec, prompt: string, signal: AbortSig
         text: j.choices?.[0]?.message?.content ?? "",
         inputTokens: j.usage?.prompt_tokens ?? 0,
         outputTokens: j.usage?.completion_tokens ?? 0,
+        cutOff: j.choices?.[0]?.finish_reason === "length",
       };
     }
     case "gemini": {
@@ -96,7 +103,9 @@ export async function complete(spec: ModelSpec, prompt: string, signal: AbortSig
       return {
         text,
         inputTokens: j.usageMetadata?.promptTokenCount ?? 0,
-        outputTokens: j.usageMetadata?.candidatesTokenCount ?? 0,
+        // Thinking tokens are billed as output, so count them too.
+        outputTokens: (j.usageMetadata?.candidatesTokenCount ?? 0) + (j.usageMetadata?.thoughtsTokenCount ?? 0),
+        cutOff: j.candidates?.[0]?.finishReason === "MAX_TOKENS",
       };
     }
   }

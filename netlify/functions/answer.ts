@@ -37,7 +37,14 @@ export default (req: Request, context: Context) =>
       const out = await complete(spec, row.prompt, AbortSignal.timeout(LIMITS.modelCallTimeoutMs));
       const latency = Date.now() - t0;
       const cost = estimateCost(spec, out.inputTokens, out.outputTokens);
-      const text = out.text.trim() || "(The model returned an empty answer.)";
+      const body = out.text.trim();
+      const text = !body
+        ? out.cutOff
+          ? "(The model used its whole length limit on thinking and gave no answer.)"
+          : "(The model returned an empty answer.)"
+        : out.cutOff
+          ? `${body}\n\n(Cut off at the length limit.)`
+          : body;
       await db().sql`
         UPDATE answers SET status = 'done', text = ${text}, latency_ms = ${latency},
           input_tokens = ${out.inputTokens}, output_tokens = ${out.outputTokens},
