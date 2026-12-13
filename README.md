@@ -1,8 +1,8 @@
 # Blind Taste Test
 
-Let your team's blind votes pick its AI model. Send a real prompt to four models from four makers at once. Your team ranks the answers without knowing who wrote them. Then the labels come off: who wrote what, how fast it was, and what it cost. Every vote moves your team's own leaderboard, per kind of task.
+Let your blind votes pick your AI model. Send a real prompt to four models from four makers at once. You rank the answers without knowing who wrote them. Then the labels come off: who wrote what, how fast it was, and what it cost. Every vote moves your own leaderboard, per kind of task. No sign-up: each browser gets its own space.
 
-Then just ask. Each new prompt goes to your team's current winner for that kind of task, so the votes choose the model you actually use. Not sure about an answer? Blind-test the same prompt again, and the votes keep the pick honest.
+Then just ask. Each new prompt goes to your current winner for that kind of task, so the votes choose the model you actually use. Not sure about an answer? Blind-test the same prompt again, and the votes keep the pick honest.
 
 Built for Netlify Unwrapped, week 2 (work tools).
 

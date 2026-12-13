@@ -36,7 +36,7 @@ export default (req: Request) =>
     const [team] = await db().sql<{ n: number }>`
       SELECT count(*)::int AS n FROM rounds WHERE team_id = ${me.team_id} AND created_at > now() - interval '1 day'`;
     if (team!.n >= LIMITS.roundsPerTeamPerDay)
-      throw new HttpError(429, `Your team has run ${LIMITS.roundsPerTeamPerDay} tastings in the last 24 hours. Vote on those, then come back tomorrow.`);
+      throw new HttpError(429, `You have run ${LIMITS.roundsPerTeamPerDay} tastings in the last 24 hours. Vote on those, then come back tomorrow.`);
     const [all] = await db().sql<{ n: number }>`
       SELECT count(*)::int AS n FROM rounds WHERE created_at > now() - interval '1 day'`;
     if (all!.n >= LIMITS.roundsPerDayTotal)

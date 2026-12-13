@@ -186,4 +186,15 @@ d("API with a real database", () => {
     for (let i = 0; i < 2; i++) expect((await ask(req("/api/ask", { token: ana, body: { taskType: "email", prompt: `p${i}` } }))).status).toBe(201);
     expect((await ask(req("/api/ask", { token: ana, body: { taskType: "email", prompt: "one too many" } }))).status).toBe(429);
   });
+
+  it("starts a personal space with no sign-up", async () => {
+    const r = await teams(req("/api/start", { method: "POST" }));
+    expect(r.status).toBe(201);
+    const j = await r.json();
+    expect(j.token).toBeTruthy();
+    const m = await (await me(req("/api/me", { token: j.token }))).json();
+    expect(m.member.displayName).toBe("You");
+    const list = await (await rounds(req("/api/rounds", { token: j.token }))).json();
+    expect(list.rounds).toHaveLength(0);
+  });
 });

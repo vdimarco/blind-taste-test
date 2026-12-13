@@ -50,7 +50,7 @@ export default (req: Request) =>
     const [team] = await db().sql<{ n: number }>`
       SELECT count(*)::int AS n FROM asks WHERE team_id = ${me.team_id} AND created_at > now() - interval '1 day'`;
     if (team!.n >= LIMITS.asksPerTeamPerDay)
-      throw new HttpError(429, `Your team has asked ${LIMITS.asksPerTeamPerDay} times in the last 24 hours. Please come back tomorrow.`);
+      throw new HttpError(429, `You have asked ${LIMITS.asksPerTeamPerDay} times in the last 24 hours. Please come back tomorrow.`);
     const [all] = await db().sql<{ n: number }>`
       SELECT count(*)::int AS n FROM asks WHERE created_at > now() - interval '1 day'`;
     if (all!.n >= LIMITS.asksPerDayTotal) throw new HttpError(429, "The kitchen is closed for today. Please come back tomorrow.");

@@ -1,5 +1,6 @@
-// POST /api/teams  { name, displayName }  -> create a team and its first member
-// POST /api/join   { joinCode, displayName } -> join a team
+// POST /api/start                           -> a personal space for this browser (no sign-up)
+// POST /api/teams  { name, displayName }  -> create a team and its first member (kept for old links)
+// POST /api/join   { joinCode, displayName } -> join a team (kept for old links)
 import type { Config } from "@netlify/functions";
 import { body, db, handle, hashToken, HttpError, json, newJoinCode, newToken } from "../../lib/http.js";
 
@@ -22,6 +23,21 @@ export default (req: Request) =>
   handle(async () => {
     if (req.method !== "POST") throw new HttpError(405, "Use POST.");
     const path = new URL(req.url).pathname;
+
+    // Each visitor gets their own space; the team tables simply hold one person.
+    if (path.endsWith("/start")) {
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = newJoinCode();
+        const rows = await db().sql<{ id: string }>`
+          INSERT INTO teams (name, join_code) VALUES ('Personal', ${code})
+          ON CONFLICT (join_code) DO NOTHING RETURNING id`;
+        if (rows[0]) {
+          const m = await addMember(rows[0].id, "You");
+          return json({ member: { id: m.id, displayName: "You" }, token: m.token }, 201);
+        }
+      }
+      throw new HttpError(500, "Could not start. Try again.");
+    }
 
     if (path.endsWith("/teams")) {
       const b = await body<{ name?: string; displayName?: string }>(req);
@@ -49,4 +65,4 @@ export default (req: Request) =>
     return json({ team: { id: team.id, name: team.name, joinCode: code }, member: { id: m.id, displayName }, token: m.token }, 201);
   });
 
-export const config: Config = { path: ["/api/teams", "/api/join"] };
+export const config: Config = { path: ["/api/start", "/api/teams", "/api/join"] };

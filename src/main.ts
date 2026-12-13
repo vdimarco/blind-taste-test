@@ -38,21 +38,7 @@ function shell(...content: Node[]) {
         { class: "nav" },
         h("a", { href: "#/", class: "brand" }, "Blind Taste Test"),
         h("a", { href: "#/" }, "Ask"),
-        h("a", { href: "#/board" }, "Leaderboard"),
-        h(
-          "span",
-          { class: "team" },
-          `${me.team.name} · code `,
-          h(
-            "button",
-            {
-              class: "code",
-              title: "Copy the join code",
-              onclick: () => navigator.clipboard?.writeText(me!.team.joinCode),
-            },
-            me.team.joinCode,
-          ),
-        ),
+        h("a", { href: "#/board" }, "Your picks"),
       )
     : h("nav", { class: "nav" }, h("a", { href: "#/", class: "brand" }, "Blind Taste Test"));
   mount(app, nav, h("main", {}, ...content));
@@ -64,77 +50,43 @@ function errorBox(msg: string) {
 
 // ---------- welcome ----------
 function welcome() {
-  const startErr = h("div");
-  const joinErr = h("div");
-  const teamName = h("input", { placeholder: "Team name", maxlength: 60, required: true }) as HTMLInputElement;
-  const yourName = h("input", { placeholder: "Your name", maxlength: 40, required: true }) as HTMLInputElement;
-  const code = h("input", { placeholder: "Join code", maxlength: 12, required: true, class: "upper" }) as HTMLInputElement;
-  const yourName2 = h("input", { placeholder: "Your name", maxlength: 40, required: true }) as HTMLInputElement;
-
-  async function enter(path: string, payload: unknown, errEl: HTMLElement) {
+  const err = h("div");
+  const start = h("button", { type: "button", class: "primary big" }, "Start tasting") as HTMLButtonElement;
+  start.onclick = async () => {
+    start.disabled = true;
     try {
-      const r = await api<{ token: string }>(path, { body: payload });
+      const r = await api<{ token: string }>("/api/start", { method: "POST" });
       setToken(r.token);
       me = null;
       go("/");
     } catch (e) {
-      mount(errEl, errorBox((e as Error).message));
+      mount(err, errorBox((e as Error).message));
+      start.disabled = false;
     }
-  }
+  };
 
   shell(
     h(
       "section",
       { class: "hero" },
-      h("h1", {}, "Let ", h("em", {}, "your"), " team's blind votes pick its AI model."),
+      h("h1", {}, "Let ", h("em", {}, "your"), " blind votes pick your AI model."),
       h(
         "p",
         { class: "lede" },
-        "Public benchmarks don't know your work. Your team does. Taste four models blind on real prompts, and the winner for each kind of task answers everything you ask after that.",
+        "Public benchmarks don't know your work. You do. Taste four models blind on real prompts, and the winner for each kind of task answers everything you ask after that.",
       ),
       h(
         "ol",
         { class: "steps" },
         h("li", {}, h("b", {}, "Pour"), " one prompt into Claude, GPT, Gemini and Qwen at once."),
         h("li", {}, h("b", {}, "Taste"), " the four answers, labelled only A to D."),
-        h("li", {}, h("b", {}, "Rank"), " them. Each vote moves your team's own leaderboard."),
+        h("li", {}, h("b", {}, "Rank"), " them. Each vote moves your own leaderboard."),
         h("li", {}, h("b", {}, "Reveal"), " who wrote what, how fast it was, and what it cost."),
-        h("li", {}, h("b", {}, "Ask"), " away. Your team's winner for that kind of task answers, and you can blind-test any prompt again."),
+        h("li", {}, h("b", {}, "Ask"), " away. Your winner for that kind of task answers, and you can blind-test any prompt again."),
       ),
-    ),
-    h(
-      "section",
-      { class: "cards two" },
-      h(
-        "form",
-        {
-          class: "panel",
-          onsubmit: (e: Event) => {
-            e.preventDefault();
-            enter("/api/teams", { name: teamName.value, displayName: yourName.value }, startErr);
-          },
-        },
-        h("h2", {}, "Start a team"),
-        teamName,
-        yourName,
-        h("button", { type: "submit", class: "primary" }, "Start tasting"),
-        startErr,
-      ),
-      h(
-        "form",
-        {
-          class: "panel",
-          onsubmit: (e: Event) => {
-            e.preventDefault();
-            enter("/api/join", { joinCode: code.value, displayName: yourName2.value }, joinErr);
-          },
-        },
-        h("h2", {}, "Join your team"),
-        code,
-        yourName2,
-        h("button", { type: "submit" }, "Join"),
-        joinErr,
-      ),
+      start,
+      h("p", { class: "fine" }, "No sign-up. Your votes stay with this browser."),
+      err,
     ),
   );
 }
@@ -156,7 +108,7 @@ async function homePage() {
       waiting,
       ...(open.length
         ? open.map(roundRow)
-        : [h("p", { class: "muted" }, "Nothing to taste right now. Blind-test a prompt above, or share your join code.")]),
+        : [h("p", { class: "muted" }, "Nothing to taste right now. Blind-test a prompt above.")]),
     );
     mount(history, ...(rounds.length ? rounds.map(roundRow) : [h("p", { class: "muted" }, "No tastings yet.")]));
   } catch (e) {
@@ -173,7 +125,7 @@ function roundRow(r: RoundSummary) {
     h(
       "span",
       { class: "meta" },
-      `${r.author} · ${ago(r.created_at)} · ${r.votes} vote${r.votes === 1 ? "" : "s"}`,
+      ago(r.created_at),
       r.i_voted ? " · voted" : "",
       r.settled >= r.total && r.done < 2 ? " · no answers came back" : "",
     ),
@@ -181,12 +133,12 @@ function roundRow(r: RoundSummary) {
 }
 
 const BASIS_NOTE: Record<string, (task: string) => string> = {
-  task: (t) => `Your team's pick for ${t}, from its blind votes.`,
-  team: (t) => `No ${t} votes yet, so your team's best model overall.`,
-  default: () => "No votes yet, so the default model. Blind-test a few prompts and your team's winner takes over.",
+  task: (t) => `Your pick for ${t}, from your blind votes.`,
+  team: (t) => `No ${t} votes yet, so your best model overall.`,
+  default: () => "No votes yet, so the default model. Blind-test a few prompts and your winner takes over.",
 };
 
-// One prompt box, two ways to use it: ask the team's pick, or blind-test all four.
+// One prompt box, two ways to use it: ask your pick, or blind-test all four.
 function workbench() {
   let taskType = "email";
   const err = h("div");
@@ -221,7 +173,7 @@ function workbench() {
     maxlength: 4000,
     placeholder: "Paste a real request, like: Write a two-line reply declining a vendor's renewal, warmly.",
   }) as HTMLTextAreaElement;
-  const askBtn = h("button", { type: "submit", class: "primary" }, "Ask your team's pick") as HTMLButtonElement;
+  const askBtn = h("button", { type: "submit", class: "primary" }, "Ask your pick") as HTMLButtonElement;
   const tasteBtn = h("button", { type: "button" }, "Blind-test four models") as HTMLButtonElement;
 
   async function taste(text: string, type: string, btn: HTMLButtonElement) {
@@ -264,7 +216,7 @@ function workbench() {
       h("h2", {}, "Ask"),
       chips,
       prompt,
-      h("p", { class: "fine" }, "Your team and the model makers see this prompt. Please don't paste anything confidential."),
+      h("p", { class: "fine" }, "The model makers see this prompt. Please don't paste anything confidential."),
       h("div", { class: "row-buttons" }, askBtn, tasteBtn),
       err,
     ),
@@ -389,7 +341,7 @@ async function roundPage(id: string) {
         "section",
         { class: "prompt-box" },
         h("span", { class: `tag t-${data.round.task_type}` }, TASK_LABELS[data.round.task_type] ?? data.round.task_type),
-        h("p", { class: "meta" }, `${data.round.author} · ${ago(data.round.created_at)}`),
+        h("p", { class: "meta" }, ago(data.round.created_at)),
         h("blockquote", {}, data.round.prompt),
       ),
       cards,
@@ -447,7 +399,7 @@ function answerCard(a: Answer, voted: boolean, myRanking: string[] | null, ranki
           h("span", {}, `⏱ ${fmtMs(a.latencyMs)}`),
           h("span", {}, `${(a.inputTokens ?? 0) + (a.outputTokens ?? 0)} tokens`),
           h("span", {}, fmtCost(a.estCostUsd)),
-          a.avgPlace != null ? h("span", {}, `team avg place ${a.avgPlace.toFixed(1)}`) : null,
+          a.avgPlace != null ? h("span", {}, `your avg place ${a.avgPlace.toFixed(1)}`) : null,
         )
       : null,
   );
@@ -472,20 +424,13 @@ function revealSummary(data: RoundResp) {
     if (dearest.slot !== top.slot && dearest.estCostUsd! / top.estCostUsd >= 2)
       lines.push(h("p", {}, `It cost ${Math.round(dearest.estCostUsd! / top.estCostUsd)} times less than ${dearest.model}.`));
   }
-  lines.push(
-    h(
-      "p",
-      { class: "muted" },
-      `${data.voters.length} vote${data.voters.length === 1 ? "" : "s"} so far: ${data.voters.join(", ")}.`,
-    ),
-  );
-  return h("section", { class: "reveal" }, ...lines, h("a", { href: "#/board", class: "button" }, "See the leaderboard"));
+  return h("section", { class: "reveal" }, ...lines, h("a", { href: "#/board", class: "button" }, "See your picks"));
 }
 
 // ---------- leaderboard ----------
 async function boardPage() {
   const root = h("div", {}, h("p", { class: "muted" }, "Loading…"));
-  shell(h("h2", {}, "Your team's leaderboard"), root);
+  shell(h("h2", {}, "Your leaderboard"), root);
   try {
     const { boards } = await api<BoardResp>("/api/board");
     const filled = boards.filter((b) => b.rows.length);
@@ -553,7 +498,7 @@ async function boardPage() {
   }
 }
 
-// Leave the team on this browser (handy for demos).
+// Start over on this browser (handy for demos).
 (window as unknown as { leaveTeam: () => void }).leaveTeam = () => {
   clearToken();
   me = null;

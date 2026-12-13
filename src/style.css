@@ -121,3 +121,4 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .ask footer { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); }
 .picks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .picks li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.hero .primary.big { font-size: 1.1rem; padding: 14px 28px; margin-top: 8px; }
