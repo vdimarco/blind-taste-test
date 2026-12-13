@@ -112,3 +112,12 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 @media (max-width: 640px) {
   .board th:nth-child(4), .board td:nth-child(4), .board th:nth-child(5), .board td:nth-child(5) { display: none; }
 }
+
+/* Ask */
+.workbench { display: grid; gap: 16px; }
+.row-buttons { display: flex; flex-wrap: wrap; gap: 10px; }
+.ask header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ask .answer { white-space: pre-wrap; line-height: 1.55; }
+.ask footer { display: flex; gap: 14px; flex-wrap: wrap; font-size: 0.85rem; color: var(--muted); }
+.picks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.picks li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }

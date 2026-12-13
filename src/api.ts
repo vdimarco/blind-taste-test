@@ -41,4 +41,11 @@ export interface BoardRow {
   model: string; maker: string; elo: number; games: number; winRate: number | null;
   avgMs: number | null; avgCostUsd: number | null;
 }
-export interface BoardResp { boards: { taskType: string; rows: BoardRow[]; bestValue: string | null }[] }
+export interface BoardResp {
+  boards: { taskType: string; rows: BoardRow[]; bestValue: string | null; pick: { model: string; basis: string } }[];
+}
+export interface Ask {
+  id: string; taskType: string; prompt: string; author: string; createdAt: string;
+  model: string; maker: string; basis: "task" | "team" | "default"; elo: number | null; games: number | null;
+  status: string; text: string | null; latencyMs: number | null; tokens: number; estCostUsd: number | null;
+}

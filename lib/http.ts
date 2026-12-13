@@ -64,5 +64,8 @@ export async function requireMember(req: Request): Promise<Member> {
 export const LIMITS = {
   roundsPerTeamPerDay: Number(process.env.ROUNDS_PER_TEAM_PER_DAY ?? 12),
   roundsPerDayTotal: Number(process.env.ROUNDS_PER_DAY_TOTAL ?? 150),
-  modelCallTimeoutMs: Number(process.env.MODEL_CALL_TIMEOUT_MS ?? 45000), // Netlify stops a function at 60 s,
+  asksPerTeamPerDay: Number(process.env.ASKS_PER_TEAM_PER_DAY ?? 40),
+  asksPerDayTotal: Number(process.env.ASKS_PER_DAY_TOTAL ?? 400),
+  // Netlify stops a function at 60 s.
+  modelCallTimeoutMs: Number(process.env.MODEL_CALL_TIMEOUT_MS ?? 45000),
 };

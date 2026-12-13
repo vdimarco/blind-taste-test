@@ -21,7 +21,7 @@ function req(path: string, opts: { method?: string; token?: string; body?: unkno
 }
 
 d("API with a real database", () => {
-  let teams: Handler, me: Handler, rounds: Handler, round: Handler, answer: Handler, vote: Handler, board: Handler;
+  let teams: Handler, me: Handler, rounds: Handler, round: Handler, answer: Handler, vote: Handler, board: Handler, ask: Handler;
   const seen: string[] = [];
 
   beforeAll(async () => {
@@ -31,6 +31,7 @@ d("API with a real database", () => {
       GOOGLE_GEMINI_BASE_URL: "https://gw.test/gemini", GEMINI_API_KEY: "k",
       OPENROUTER_BASE_URL: "https://gw.test/openrouter", OPENROUTER_API_KEY: "k",
       ROUNDS_PER_TEAM_PER_DAY: "3",
+      ASKS_PER_TEAM_PER_DAY: "4",
     })) process.env[k] = v;
 
     const realFetch = globalThis.fetch;
@@ -53,6 +54,7 @@ d("API with a real database", () => {
     answer = (await import("../netlify/functions/answer.js")).default as Handler;
     vote = (await import("../netlify/functions/vote.js")).default as Handler;
     board = (await import("../netlify/functions/board.js")).default as Handler;
+    ask = (await import("../netlify/functions/ask.js")).default as Handler;
   });
 
   afterAll(() => vi.unstubAllGlobals());
@@ -153,5 +155,35 @@ d("API with a real database", () => {
       expect((await rounds(req("/api/rounds", { token: ana, body: { taskType: "code", prompt: `p${i}` } }))).status).toBe(201);
     const capped = await rounds(req("/api/rounds", { token: ana, body: { taskType: "code", prompt: "one too many" } }));
     expect(capped.status).toBe(429);
+  });
+
+  it("answers asks with the team's own pick", async () => {
+    // A team with no votes gets the default model.
+    const fresh = await ask(req("/api/ask", { token: outsider, body: { taskType: "email", prompt: "Say hi." } }));
+    expect(fresh.status).toBe(201);
+    const f = (await fresh.json()).ask;
+    expect(f).toMatchObject({ basis: "default", model: "Claude Sonnet 5.5", status: "done", text: "claude says hi" });
+
+    // Ana's team voted on email, so its top-rated email model answers.
+    const b = await (await board(req("/api/board", { token: ana }))).json();
+    const email = b.boards.find((x: { taskType: string }) => x.taskType === "email");
+    const r = await ask(req("/api/ask", { token: ben, body: { taskType: "email", prompt: "Say thanks." } }));
+    const a = (await r.json()).ask;
+    expect(a.basis).toBe("task");
+    expect(a.model).toBe(email.rows[0].model);
+    expect(email.pick).toEqual({ model: email.rows[0].model, basis: "task" });
+    expect(a.estCostUsd).toBeGreaterThan(0);
+
+    // No code votes yet: the team's best model overall answers.
+    const c = (await (await ask(req("/api/ask", { token: ana, body: { taskType: "code", prompt: "Sum a list." } }))).json()).ask;
+    expect(c.basis).toBe("team");
+
+    const list = await (await ask(req("/api/ask", { token: ana }))).json();
+    expect(list.asks).toHaveLength(2);
+    expect(list.asks.map((x: { author: string }) => x.author).sort()).toEqual(["Ana", "Ben"]);
+
+    expect((await ask(req("/api/ask", { token: ana, body: { taskType: "poetry", prompt: "x" } }))).status).toBe(400);
+    for (let i = 0; i < 2; i++) expect((await ask(req("/api/ask", { token: ana, body: { taskType: "email", prompt: `p${i}` } }))).status).toBe(201);
+    expect((await ask(req("/api/ask", { token: ana, body: { taskType: "email", prompt: "one too many" } }))).status).toBe(429);
   });
 });

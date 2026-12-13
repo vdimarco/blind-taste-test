@@ -4,6 +4,7 @@
 import type { Config, Context } from "@netlify/functions";
 import { estimateCost, findModel } from "../../lib/models.js";
 import { complete } from "../../lib/providers.js";
+import { answerText } from "../../lib/answer-text.js";
 import { db, handle, HttpError, json, LIMITS, requireMember } from "../../lib/http.js";
 
 interface Row { id: string; model: string; status: string; text: string | null; prompt: string }
@@ -37,14 +38,7 @@ export default (req: Request, context: Context) =>
       const out = await complete(spec, row.prompt, AbortSignal.timeout(LIMITS.modelCallTimeoutMs));
       const latency = Date.now() - t0;
       const cost = estimateCost(spec, out.inputTokens, out.outputTokens);
-      const body = out.text.trim();
-      const text = !body
-        ? out.cutOff
-          ? "(The model used its whole length limit on thinking and gave no answer.)"
-          : "(The model returned an empty answer.)"
-        : out.cutOff
-          ? `${body}\n\n(Cut off at the length limit.)`
-          : body;
+      const text = answerText(out);
       await db().sql`
         UPDATE answers SET status = 'done', text = ${text}, latency_ms = ${latency},
           input_tokens = ${out.inputTokens}, output_tokens = ${out.outputTokens},

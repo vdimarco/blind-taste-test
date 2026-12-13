@@ -1,5 +1,5 @@
 import "./style.css";
-import { api, clearToken, getToken, setToken, type Answer, type BoardResp, type MeResp, type RoundResp, type RoundSummary } from "./api";
+import { api, clearToken, getToken, setToken, type Answer, type Ask, type BoardResp, type MeResp, type RoundResp, type RoundSummary } from "./api";
 import { ago, fmtCost, fmtMs, h, mount, TASK_LABELS } from "./dom";
 
 const app = document.getElementById("app")!;
@@ -37,7 +37,7 @@ function shell(...content: Node[]) {
         "nav",
         { class: "nav" },
         h("a", { href: "#/", class: "brand" }, "Blind Taste Test"),
-        h("a", { href: "#/" }, "Tastings"),
+        h("a", { href: "#/" }, "Ask"),
         h("a", { href: "#/board" }, "Leaderboard"),
         h(
           "span",
@@ -86,11 +86,11 @@ function welcome() {
     h(
       "section",
       { class: "hero" },
-      h("h1", {}, "Which AI model is best at ", h("em", {}, "your"), " team's work?"),
+      h("h1", {}, "Let ", h("em", {}, "your"), " team's blind votes pick its AI model."),
       h(
         "p",
         { class: "lede" },
-        "Send a real prompt to four models from four makers. Your team ranks the answers without knowing who wrote them. Then the labels come off.",
+        "Public benchmarks don't know your work. Your team does. Taste four models blind on real prompts, and the winner for each kind of task answers everything you ask after that.",
       ),
       h(
         "ol",
@@ -99,6 +99,7 @@ function welcome() {
         h("li", {}, h("b", {}, "Taste"), " the four answers, labelled only A to D."),
         h("li", {}, h("b", {}, "Rank"), " them. Each vote moves your team's own leaderboard."),
         h("li", {}, h("b", {}, "Reveal"), " who wrote what, how fast it was, and what it cost."),
+        h("li", {}, h("b", {}, "Ask"), " away. Your team's winner for that kind of task answers, and you can blind-test any prompt again."),
       ),
     ),
     h(
@@ -143,8 +144,8 @@ async function homePage() {
   const waiting = h("div", { class: "list" }, h("p", { class: "muted" }, "Loading…"));
   const history = h("div", { class: "list" });
   shell(
+    workbench(),
     h("section", {}, h("h2", {}, "Waiting for your vote"), waiting),
-    newTastingForm(),
     h("section", {}, h("h2", {}, "All tastings"), history),
   );
   try {
@@ -155,7 +156,7 @@ async function homePage() {
       waiting,
       ...(open.length
         ? open.map(roundRow)
-        : [h("p", { class: "muted" }, "Nothing to taste right now. Start a tasting below, or share your join code.")]),
+        : [h("p", { class: "muted" }, "Nothing to taste right now. Blind-test a prompt above, or share your join code.")]),
     );
     mount(history, ...(rounds.length ? rounds.map(roundRow) : [h("p", { class: "muted" }, "No tastings yet.")]));
   } catch (e) {
@@ -179,9 +180,17 @@ function roundRow(r: RoundSummary) {
   );
 }
 
-function newTastingForm() {
+const BASIS_NOTE: Record<string, (task: string) => string> = {
+  task: (t) => `Your team's pick for ${t}, from its blind votes.`,
+  team: (t) => `No ${t} votes yet, so your team's best model overall.`,
+  default: () => "No votes yet, so the default model. Blind-test a few prompts and your team's winner takes over.",
+};
+
+// One prompt box, two ways to use it: ask the team's pick, or blind-test all four.
+function workbench() {
   let taskType = "email";
   const err = h("div");
+  const result = h("div");
   const chips = h(
     "div",
     { class: "chips", role: "radiogroup", "aria-label": "Task type" },
@@ -212,30 +221,78 @@ function newTastingForm() {
     maxlength: 4000,
     placeholder: "Paste a real request, like: Write a two-line reply declining a vendor's renewal, warmly.",
   }) as HTMLTextAreaElement;
-  const submit = h("button", { type: "submit", class: "primary" }, "Pour four answers") as HTMLButtonElement;
+  const askBtn = h("button", { type: "submit", class: "primary" }, "Ask your team's pick") as HTMLButtonElement;
+  const tasteBtn = h("button", { type: "button" }, "Blind-test four models") as HTMLButtonElement;
+
+  async function taste(text: string, type: string, btn: HTMLButtonElement) {
+    btn.disabled = true;
+    try {
+      const r = await api<{ id: string }>("/api/rounds", { body: { taskType: type, prompt: text } });
+      go(`/r/${r.id}`);
+    } catch (e2) {
+      mount(err, errorBox((e2 as Error).message));
+      btn.disabled = false;
+    }
+  }
+  tasteBtn.onclick = () => {
+    mount(err);
+    taste(prompt.value, taskType, tasteBtn);
+  };
 
   return h(
-    "form",
-    {
-      class: "panel",
-      onsubmit: async (e: Event) => {
-        e.preventDefault();
-        submit.disabled = true;
-        try {
-          const r = await api<{ id: string }>("/api/rounds", { body: { taskType, prompt: prompt.value } });
-          go(`/r/${r.id}`);
-        } catch (e2) {
-          mount(err, errorBox((e2 as Error).message));
-          submit.disabled = false;
-        }
+    "section",
+    { class: "workbench" },
+    h(
+      "form",
+      {
+        class: "panel",
+        onsubmit: async (e: Event) => {
+          e.preventDefault();
+          mount(err);
+          askBtn.disabled = tasteBtn.disabled = true;
+          mount(result, h("div", { class: "panel" }, h("div", { class: "pouring" }, h("span"), h("span"), h("span"))));
+          try {
+            const { ask } = await api<{ ask: Ask }>("/api/ask", { body: { taskType, prompt: prompt.value } });
+            mount(result, askCard(ask, (btn) => taste(ask.prompt, ask.taskType, btn)));
+          } catch (e2) {
+            mount(result);
+            mount(err, errorBox((e2 as Error).message));
+          }
+          askBtn.disabled = tasteBtn.disabled = false;
+        },
       },
-    },
-    h("h2", {}, "New tasting"),
-    chips,
-    prompt,
-    h("p", { class: "fine" }, "Your team and the four model makers see this prompt. Please don't paste anything confidential."),
-    submit,
-    err,
+      h("h2", {}, "Ask"),
+      chips,
+      prompt,
+      h("p", { class: "fine" }, "Your team and the model makers see this prompt. Please don't paste anything confidential."),
+      h("div", { class: "row-buttons" }, askBtn, tasteBtn),
+      err,
+    ),
+    result,
+  );
+}
+
+function askCard(a: Ask, onTaste: (btn: HTMLButtonElement) => void) {
+  const label = TASK_LABELS[a.taskType] ?? a.taskType;
+  const tasteAgain = h("button", { type: "button" }, "Not sure? Blind-test this prompt") as HTMLButtonElement;
+  tasteAgain.onclick = () => onTaste(tasteAgain);
+  return h(
+    "article",
+    { class: "panel ask" },
+    h(
+      "header",
+      {},
+      h("span", { class: `tag t-${a.taskType}` }, label),
+      h("span", { class: "who" }, h("b", {}, a.model), ` · ${a.maker}`),
+    ),
+    h("p", { class: "muted" }, BASIS_NOTE[a.basis]?.(label) ?? "", a.elo != null ? ` Elo ${a.elo}.` : ""),
+    a.status === "done"
+      ? h("div", { class: "answer" }, a.text ?? "")
+      : h("p", { class: "error" }, "The model didn't answer in time. Try again, or blind-test the prompt."),
+    a.status === "done"
+      ? h("footer", {}, h("span", {}, `⏱ ${fmtMs(a.latencyMs)}`), h("span", {}, `${a.tokens} tokens`), h("span", {}, fmtCost(a.estCostUsd)))
+      : null,
+    tasteAgain,
   );
 }
 
@@ -433,8 +490,27 @@ async function boardPage() {
     const { boards } = await api<BoardResp>("/api/board");
     const filled = boards.filter((b) => b.rows.length);
     if (!filled.length) return mount(root, h("p", { class: "muted" }, "No votes yet. Rank a tasting to start the board."));
+    const picks = h(
+      "section",
+      { class: "panel picks" },
+      h("h3", {}, "Who answers your asks right now"),
+      h(
+        "ul",
+        {},
+        ...boards.map((b) =>
+          h(
+            "li",
+            {},
+            h("span", { class: `tag t-${b.taskType}` }, TASK_LABELS[b.taskType] ?? b.taskType),
+            h("b", {}, b.pick.model),
+            h("span", { class: "muted" }, b.pick.basis === "task" ? "" : b.pick.basis === "team" ? " (best overall, no votes here yet)" : " (default, no votes yet)"),
+          ),
+        ),
+      ),
+    );
     mount(
       root,
+      picks,
       ...filled.map((b) =>
         h(
           "section",

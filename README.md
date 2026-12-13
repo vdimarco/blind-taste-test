@@ -1,13 +1,15 @@
 # Blind Taste Test
 
-Which AI model is best at *your* team's work? Send a real prompt to four models from four makers at once. Your team ranks the answers without knowing who wrote them. Then the labels come off: who wrote what, how fast it was, and what it cost. Every vote moves your team's own leaderboard, per kind of task.
+Let your team's blind votes pick its AI model. Send a real prompt to four models from four makers at once. Your team ranks the answers without knowing who wrote them. Then the labels come off: who wrote what, how fast it was, and what it cost. Every vote moves your team's own leaderboard, per kind of task.
+
+Then just ask. Each new prompt goes to your team's current winner for that kind of task, so the votes choose the model you actually use. Not sure about an answer? Blind-test the same prompt again, and the votes keep the pick honest.
 
 Built for Netlify Unwrapped, week 2 (work tools).
 
 ## How it uses Netlify
 
 - **AI Gateway** sends each prompt to Claude Sonnet 5.5, GPT-6.1 Sol, Gemini 3.8 Flash and Qwen4 35B (through OpenRouter). There are no API keys in this repo: AI Gateway injects each provider's key and base URL into the functions.
-- **Netlify Database** keeps teams, tastings, the answers, votes, and each team's Elo ratings. Migrations live in `netlify/database/migrations` and run on deploy.
+- **Netlify Database** keeps teams, tastings, the answers, votes, each team's Elo ratings and its asks. Migrations live in `netlify/database/migrations` and run on deploy.
 - **Netlify Functions** serve the API. Each model runs in its own function call, so answers appear as each model finishes and no call hits a timeout waiting for the slowest.
 
 ## How a tasting works
@@ -17,6 +19,12 @@ Built for Netlify Unwrapped, week 2 (work tools).
 3. The browser asks each slot to run. Each call claims its slot in the database first, so a model never runs twice.
 4. Each teammate ranks the answers. A ranking of n answers counts as every pairwise game between them, and updates Elo for that team and task type inside one transaction.
 5. After voting, the reveal shows each model, its speed, its tokens, its estimated cost and the team's average place.
+
+## How an ask works
+
+1. Someone writes a prompt, picks a task type and presses **Ask your team's pick**.
+2. The server picks the team's top-rated model for that task type. With no votes on that type yet, it takes the team's best model across all types, and with no votes at all, the first model in the lineup.
+3. That one model answers. The answer shows who wrote it and why it was picked, plus its speed and cost.
 
 ## Run it
 

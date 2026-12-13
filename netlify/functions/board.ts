@@ -2,6 +2,7 @@
 import type { Config } from "@netlify/functions";
 import { findModel, TASK_TYPES } from "../../lib/models.js";
 import { db, handle, json, requireMember } from "../../lib/http.js";
+import { choosePick } from "../../lib/router.js";
 
 export default (req: Request) =>
   handle(async () => {
@@ -39,7 +40,9 @@ export default (req: Request) =>
         const median = [...priced].map((r) => r.avgCostUsd!).sort((a, b) => a - b)[Math.floor((priced.length - 1) / 2)]!;
         bestValue = priced.filter((r) => r.avgCostUsd! <= median).sort((a, b) => b.elo - a.elo)[0]?.model ?? null;
       }
-      return { taskType: t, rows, bestValue };
+      const p = choosePick(ratings, t);
+      const pick = { model: findModel(p.model)?.label ?? p.model, basis: p.basis };
+      return { taskType: t, rows, bestValue, pick };
     });
     return json({ boards });
   });
