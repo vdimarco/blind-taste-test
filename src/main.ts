@@ -1,6 +1,7 @@
 import "./style.css";
 import { api, clearToken, getToken, setToken, type Answer, type Ask, type BoardResp, type CrowdResp, type CrowdRow, type MeResp, type RoundResp, type RoundSummary } from "./api";
 import { ago, fmtCost, fmtMs, GUESSES, guessLabel, h, mount, SAMPLES, TASK_LABELS } from "./dom";
+import { renderMarkdown } from "./md";
 
 const app = document.getElementById("app")!;
 let me: MeResp | null = null;
@@ -91,28 +92,49 @@ function welcome() {
     }
   };
 
+  // The picture: four blind answers, one already ranked first.
+  const preview = h(
+    "div",
+    { class: "preview", "aria-hidden": "true" },
+    ...["A", "B", "C", "D"].map((slot, i) =>
+      h(
+        "div",
+        { class: "cup" },
+        h("header", {}, h("span", { class: "slot" }, slot), i === 1 ? h("span", { class: "place" }, "1st") : null),
+        h("div", { class: "bar m" }),
+        h("div", { class: "bar" }),
+        h("div", { class: "bar s" }),
+        h("span", { class: "pick" }, ["Claude?", "Gemini?", "GPT?", "Qwen?"][i]),
+      ),
+    ),
+  );
+
   shell(
     h(
       "section",
       { class: "hero" },
-      h("h1", {}, "Let ", h("em", {}, "your"), " blind votes pick your AI model."),
       h(
-        "p",
-        { class: "lede" },
-        "Public benchmarks don't know your work. You do. Taste four models blind on real prompts, and the winner for each kind of task answers everything you ask after that.",
+        "div",
+        {},
+        h("h1", {}, "Can you tell Claude, GPT, Gemini and Qwen apart?"),
+        h(
+          "p",
+          { class: "lede" },
+          "Four models answer the same prompt. You rank the answers blind, guess who wrote each one, and the winner for each kind of task answers everything you ask after that.",
+        ),
+        h(
+          "ul",
+          { class: "steps" },
+          h("li", {}, h("b", {}, "Taste"), " today's prompt, labelled only A to D."),
+          h("li", {}, h("b", {}, "Guess"), " who wrote each answer, then rank them."),
+          h("li", {}, h("b", {}, "Reveal"), " the models, their speed and their cost."),
+          h("li", {}, h("b", {}, "Challenge"), " a friend to taste the same four."),
+        ),
+        start,
+        h("p", { class: "fine" }, "No sign-up. Your votes stay with this browser."),
+        err,
       ),
-      h(
-        "ol",
-        { class: "steps" },
-        h("li", {}, h("b", {}, "Pour"), " one prompt into Claude, GPT, Gemini and Qwen at once."),
-        h("li", {}, h("b", {}, "Taste"), " the four answers, labelled only A to D."),
-        h("li", {}, h("b", {}, "Guess"), " who wrote each one, then rank them. Each vote moves your own leaderboard."),
-        h("li", {}, h("b", {}, "Reveal"), " who wrote what, how fast it was, and what it cost."),
-        h("li", {}, h("b", {}, "Ask"), " away. Your winner for that kind of task answers, and you can blind-test any prompt again."),
-      ),
-      start,
-      h("p", { class: "fine" }, "No sign-up. Your votes stay with this browser."),
-      err,
+      preview,
     ),
   );
 }
@@ -303,7 +325,7 @@ function askCard(a: Ask, onTaste: (btn: HTMLButtonElement) => void) {
     ),
     h("p", { class: "muted" }, BASIS_NOTE[a.basis]?.(label) ?? "", a.elo != null ? ` Elo ${a.elo}.` : ""),
     a.status === "done"
-      ? h("div", { class: "answer" }, a.text ?? "")
+      ? h("div", { class: "answer" }, renderMarkdown(a.text ?? ""))
       : h("p", { class: "error" }, "The model didn't answer in time. Try again, or blind-test the prompt."),
     a.status === "done"
       ? h("footer", {}, h("span", {}, `⏱ ${fmtMs(a.latencyMs)}`), h("span", {}, `${a.tokens} tokens`), h("span", {}, fmtCost(a.estCostUsd)))
@@ -444,7 +466,7 @@ function answerCard(
   const clickable = !voted && a.status === "done";
   const body =
     a.status === "done"
-      ? h("div", { class: "answer" }, a.text ?? "")
+      ? h("div", { class: "answer" }, renderMarkdown(a.text ?? ""))
       : a.status === "failed"
         ? h("p", { class: "muted" }, "This model didn't answer in time. It sits this one out.")
         : h("div", { class: "pouring" }, h("span"), h("span"), h("span"));
