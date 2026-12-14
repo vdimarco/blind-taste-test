@@ -43,7 +43,7 @@ async function quickStart(): Promise<boolean> {
 }
 
 async function todayPage() {
-  shell(h("p", { class: "muted" }, "Pouring today's taste…"));
+  shell(h("p", { class: "muted" }, "Loading today's prompt…"));
   try {
     const d = await api<{ id: string }>("/api/daily");
     roundPage(d.id);
@@ -74,15 +74,22 @@ function themeToggle() {
   return b;
 }
 
+function navLink(href: string, label: string) {
+  const here = (location.hash || "#/").replace(/^#/, "");
+  const target = href.replace(/^#/, "");
+  const on = target === "/" ? here === "/" : here.startsWith(target) || (target === "/today" && here.startsWith("/r/"));
+  return h("a", { href, class: on ? "on" : "", "aria-current": on ? "page" : null }, label);
+}
+
 function shell(...content: Node[]) {
   const nav = me
     ? h(
         "nav",
         { class: "nav" },
         h("a", { href: "#/", class: "brand" }, "Blind Taste Test"),
-        h("a", { href: "#/today" }, "Today"),
-        h("a", { href: "#/" }, "Ask"),
-        h("a", { href: "#/board" }, "Leaderboard"),
+        navLink("#/today", "Today"),
+        navLink("#/", "Ask"),
+        navLink("#/board", "Leaderboard"),
         themeToggle(),
       )
     : h("nav", { class: "nav" }, h("a", { href: "#/", class: "brand" }, "Blind Taste Test"), themeToggle());
@@ -133,33 +140,28 @@ function welcome() {
       { class: "hero" },
       h(
         "div",
-        {},
+        { class: "hero-inner" },
+      h(
+        "div",
+        { class: "hero-copy" },
         h("h1", {}, "Can you tell Claude, GPT, Gemini and Qwen apart?"),
         h(
           "p",
           { class: "lede" },
-          "Four models answer the same prompt. You rank the answers blind, guess who wrote each one, and the winner for each kind of task answers everything you ask after that.",
+          "Four models answer the same prompt. Rank the answers blind, guess who wrote each one, then see who it really was.",
         ),
-        h(
-          "ul",
-          { class: "steps" },
-          h("li", {}, h("b", {}, "Taste"), " today's prompt, labelled only A to D."),
-          h("li", {}, h("b", {}, "Guess"), " who wrote each answer, then rank them."),
-          h("li", {}, h("b", {}, "Reveal"), " the models, their speed and their cost."),
-          h("li", {}, h("b", {}, "Challenge"), " a friend to taste the same four."),
-        ),
-        start,
-        h("p", { class: "fine" }, "No sign-up. Your votes stay with this browser."),
+        h("div", { class: "cta" }, start, h("span", { class: "fine" }, "No sign-up. Takes a minute.")),
         err,
       ),
       preview,
+      ),
     ),
     h(
       "section",
       { class: "explain" },
       ...[
-        ["Taste blind", "Four answers to the same prompt, labelled only A to D. No logos, no names."],
-        ["Guess and rank", "Tap who you think wrote each one, then put them in order."],
+        ["Taste blind", "One prompt a day, the same four answers for everyone, labelled only A to D."],
+        ["Guess and rank", "Tap who you think wrote each one, then order them best to worst."],
         ["Reveal and challenge", "See the models, their speed and cost, then send a friend the same four."],
       ].map(([t, d]) => h("div", {}, h("h3", {}, t), h("p", { class: "muted" }, d))),
     ),
@@ -170,7 +172,7 @@ function welcome() {
 async function homePage() {
   const waiting = h("div", { class: "list" }, h("p", { class: "muted" }, "Loading…"));
   const history = h("div", { class: "list" });
-  const daily = h("section", { class: "panel daily" }, h("p", { class: "muted" }, "Pouring today's taste…"));
+  const daily = h("section", { class: "panel daily" }, h("p", { class: "muted" }, "Loading today's prompt…"));
   const stats = me?.stats.tastings
     ? h(
         "div",
@@ -434,7 +436,7 @@ async function roundPage(id: string) {
             "div",
             { class: "progress-row" },
             done.length < 2
-              ? h("span", { class: "muted" }, "Pouring the answers…")
+              ? h("span", { class: "muted" }, "Waiting for the answers…")
               : [step("ranked", ranking.length, done.length), step("guessed", guessed, done.length)].reduce<HTMLElement>(
                   (row, el) => (row.append(el), row),
                   h("span", { class: "steps-row" }),
@@ -450,7 +452,7 @@ async function roundPage(id: string) {
                     ? "You can submit now, or wait for the last answer."
                     : guessed < done.length
                       ? "Guessing is optional."
-                      : "Ready when you are.",
+                      : "All four ranked.",
             ),
           ),
           h(
@@ -546,7 +548,7 @@ function answerCard(
     a.status === "done"
       ? h("div", { class: "answer-wrap" }, answer, more)
       : a.status === "failed"
-        ? h("p", { class: "muted" }, "This model didn't answer in time. It sits this one out.")
+        ? h("p", { class: "muted" }, "This model didn't answer in time.")
         : h("div", { class: "pouring" }, h("span"), h("span"), h("span"));
 
   // Before the reveal: tap who you think wrote it. Each name goes to one answer.
@@ -647,7 +649,7 @@ function revealSummary(data: RoundResp) {
     "div",
     { class: "figures" },
     figure("Your favourite", top ? h("span", {}, dot(top.maker), top.model!) : "?"),
-    data.myGuess ? figure("Your guesses", `${data.myGuess.right} of ${data.myGuess.total}`, data.myGuess.right === data.myGuess.total ? "A perfect palate" : data.myGuess.right === 0 ? "Truly blind" : undefined) : figure("Your guesses", "None", "Guess next time"),
+    data.myGuess ? figure("Your guesses", `${data.myGuess.right} of ${data.myGuess.total}`, data.myGuess.right === data.myGuess.total ? "All right" : undefined) : figure("Your guesses", "None"),
     fav ? figure("Tasters' favourite", h("span", {}, dot(fav.maker), fav.model!), `${fav.firstPct}% of ${data.votes} put it first`) : figure("Tasters so far", String(data.votes)),
   );
 
