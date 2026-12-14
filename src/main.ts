@@ -57,6 +57,23 @@ function go(path: string) {
   else location.hash = path;
 }
 
+function themeToggle() {
+  const b = h("button", { type: "button", class: "theme-toggle" }) as HTMLButtonElement;
+  const paint = () => {
+    const dark = document.documentElement.dataset.theme === "dark";
+    b.textContent = dark ? "☀" : "☾";
+    b.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  };
+  b.onclick = () => {
+    const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = next;
+    localStorage.setItem("btt.theme", next);
+    paint();
+  };
+  paint();
+  return b;
+}
+
 function shell(...content: Node[]) {
   const nav = me
     ? h(
@@ -66,8 +83,9 @@ function shell(...content: Node[]) {
         h("a", { href: "#/today" }, "Today"),
         h("a", { href: "#/" }, "Ask"),
         h("a", { href: "#/board" }, "Leaderboard"),
+        themeToggle(),
       )
-    : h("nav", { class: "nav" }, h("a", { href: "#/", class: "brand" }, "Blind Taste Test"));
+    : h("nav", { class: "nav" }, h("a", { href: "#/", class: "brand" }, "Blind Taste Test"), themeToggle());
   mount(app, nav, h("main", {}, ...content));
 }
 
