@@ -407,3 +407,16 @@ main { max-width: 1120px; padding: clamp(40px, 6vw, 72px) clamp(24px, 6vw, 48px)
   .actionbar { bottom: 12px; padding: 16px; }
   .preview .cup:nth-child(2n) { margin-top: 0; }
 }
+
+/* Home: today's prompt in the green band, like the welcome screen. */
+.home-hero .hero-copy { gap: 24px; }
+.home-hero .eyebrow { font-size: 15px; font-weight: 600; color: var(--hero-ink); }
+.home-hero h1 { font-size: clamp(30px, 3.8vw, 48px); line-height: 1.1; letter-spacing: -0.02em; }
+.home-hero .button.primary.big { display: inline-flex; min-height: 56px; padding: 0 32px; font-size: 18px; font-weight: 600; background: var(--on-green); border-color: var(--on-green); color: #fff; }
+.home-hero .button.primary.big:hover { background: #fff; border-color: #fff; color: var(--on-green); }
+.home-stats { flex: 0 1 320px; display: grid; gap: 20px; }
+.home-stats .figure { background: #fff; color: #0b0b10; padding: 24px 28px; border-radius: 20px; box-shadow: 0 24px 48px rgb(4 20 11 / 22%); }
+.home-stats .figure .label, .home-stats .figure .note { color: #5b5f66; }
+.workbench.panel, .panel { border-radius: 24px; border-width: 1px; box-shadow: none; padding: clamp(28px, 4vw, 40px); }
+main > section > h2 { font-size: 26px; margin-bottom: 18px; }
+.row { padding: 20px 24px; border-radius: 20px; }

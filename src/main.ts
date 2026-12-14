@@ -172,11 +172,11 @@ function welcome() {
 async function homePage() {
   const waiting = h("div", { class: "list" }, h("p", { class: "muted" }, "Loading…"));
   const history = h("div", { class: "list" });
-  const daily = h("section", { class: "panel daily" }, h("p", { class: "muted" }, "Loading today's prompt…"));
+  const dailyCopy = h("div", { class: "hero-copy" }, h("p", { class: "fine" }, "Loading today's prompt…"));
   const stats = me?.stats.tastings
     ? h(
         "div",
-        { class: "figures home-stats" },
+        { class: "home-stats" },
         h("div", { class: "figure" }, h("span", { class: "label" }, "Tastings"), h("span", { class: "value" }, String(me.stats.tastings))),
         h(
           "div",
@@ -186,10 +186,10 @@ async function homePage() {
           h("span", { class: "note" }, me.stats.guessTotal ? `${me.stats.guessRight} of ${me.stats.guessTotal}` : "No guesses yet"),
         ),
       )
-    : h("span");
+    : null;
+  const daily = h("section", { class: "hero home-hero" }, h("div", { class: "hero-inner" }, dailyCopy, stats));
   shell(
     daily,
-    stats,
     workbench(),
     h("section", {}, h("h2", {}, "Waiting for your vote"), waiting),
     h("section", {}, h("h2", {}, "All tastings"), history),
@@ -198,14 +198,18 @@ async function homePage() {
     .then((d) => api<RoundResp>(`/api/rounds/${d.id}`))
     .then((r) =>
       mount(
-        daily,
+        dailyCopy,
         h("span", { class: "eyebrow" }, "Today's blind taste"),
-        h("blockquote", {}, r.round.prompt),
-        h("p", { class: "muted" }, `${r.votes} taster${r.votes === 1 ? "" : "s"} so far. Everyone gets the same four answers.`),
-        h("a", { href: "#/today", class: "button primary" }, r.myRanking ? "See how everyone ranked it" : "Taste it blind"),
+        h("h1", {}, r.round.prompt),
+        h(
+          "div",
+          { class: "cta" },
+          h("a", { href: "#/today", class: "button primary big" }, r.myRanking ? "See how everyone ranked it" : "Taste it blind"),
+          h("span", { class: "fine" }, `${r.votes} taster${r.votes === 1 ? "" : "s"} so far. Everyone gets the same four answers.`),
+        ),
       ),
     )
-    .catch((e) => mount(daily, errorBox((e as Error).message)));
+    .catch((e) => mount(dailyCopy, errorBox((e as Error).message)));
   try {
     const { rounds } = await api<{ rounds: RoundSummary[] }>("/api/rounds");
     // A tasting that finished with fewer than two answers has nothing to rank.
