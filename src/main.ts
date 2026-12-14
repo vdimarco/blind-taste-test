@@ -1,6 +1,6 @@
 import "./style.css";
 import { api, clearToken, getToken, setToken, type Answer, type Ask, type BoardResp, type CrowdResp, type CrowdRow, type MeResp, type RoundResp, type RoundSummary } from "./api";
-import { ago, fmtCost, fmtMs, GUESSES, guessLabel, h, mount, SAMPLES, TASK_LABELS } from "./dom";
+import { ago, dot, fmtCost, fmtMs, GUESSES, guessLabel, h, makerColor, mount, SAMPLES, TASK_LABELS } from "./dom";
 import { renderMarkdown } from "./md";
 
 const app = document.getElementById("app")!;
@@ -144,8 +144,19 @@ async function homePage() {
   const waiting = h("div", { class: "list" }, h("p", { class: "muted" }, "Loading…"));
   const history = h("div", { class: "list" });
   const daily = h("section", { class: "panel daily" }, h("p", { class: "muted" }, "Pouring today's taste…"));
-  const stats = me?.stats.guessTotal
-    ? h("p", { class: "stats" }, `You've guessed ${me.stats.guessRight} of ${me.stats.guessTotal} models right across ${me.stats.tastings} tasting${me.stats.tastings === 1 ? "" : "s"}.`)
+  const stats = me?.stats.tastings
+    ? h(
+        "div",
+        { class: "figures home-stats" },
+        h("div", { class: "figure" }, h("span", { class: "label" }, "Tastings"), h("span", { class: "value" }, String(me.stats.tastings))),
+        h(
+          "div",
+          { class: "figure" },
+          h("span", { class: "label" }, "Guessed right"),
+          h("span", { class: "value" }, me.stats.guessTotal ? `${Math.round((100 * me.stats.guessRight) / me.stats.guessTotal)}%` : "–"),
+          h("span", { class: "note" }, me.stats.guessTotal ? `${me.stats.guessRight} of ${me.stats.guessTotal}` : "No guesses yet"),
+        ),
+      )
     : h("span");
   shell(
     daily,
@@ -374,6 +385,7 @@ async function roundPage(id: string) {
     const done = data.answers.filter((a) => a.status === "done").map((a) => a.slot);
     const stillComing = data.answers.some((a) => a.status === "pending" || a.status === "running");
     ranking = ranking.filter((s) => done.includes(s));
+    for (const s of Object.keys(guesses)) if (!done.includes(s)) delete guesses[s];
 
     const cards = h(
       "div",
@@ -383,49 +395,66 @@ async function roundPage(id: string) {
 
     const err = h("div");
     const canSubmit = !voted && done.length >= 2 && ranking.length === done.length;
-    const guessed = Object.keys(guesses).filter((s) => done.includes(s)).length;
-    const controls = voted
-      ? revealSummary(data)
+    const guessed = Object.keys(guesses).length;
+    const step = (label: string, n: number, of: number) =>
+      h("span", { class: `progress${n === of && of > 0 ? " full" : ""}` }, h("b", {}, `${n}/${of}`), ` ${label}`);
+    const bar = voted
+      ? null
       : h(
           "div",
-          { class: "controls" },
+          { class: `actionbar${canSubmit ? " ready" : ""}` },
           h(
-            "p",
-            { class: "muted" },
+            "div",
+            { class: "progress-row" },
             done.length < 2
-              ? "The answers are being poured…"
-              : ranking.length < done.length
-                ? `Tap the answers from best to worst. ${ranking.length} of ${done.length} ranked. Guess who wrote each one if you like.`
-                : stillComing
-                  ? "Ranked. You can submit now, or wait for the last answer."
-                  : guessed < done.length
-                    ? `Ranked. You've guessed ${guessed} of ${done.length}. Submit to see who wrote what.`
-                    : "Ranked and guessed. Submit to see who wrote what.",
+              ? h("span", { class: "muted" }, "Pouring the answers…")
+              : [step("ranked", ranking.length, done.length), step("guessed", guessed, done.length)].reduce<HTMLElement>(
+                  (row, el) => (row.append(el), row),
+                  h("span", { class: "steps-row" }),
+                ),
+            h(
+              "span",
+              { class: "muted hint" },
+              done.length < 2
+                ? ""
+                : ranking.length < done.length
+                  ? "Tap the answers from best to worst."
+                  : stillComing
+                    ? "You can submit now, or wait for the last answer."
+                    : guessed < done.length
+                      ? "Guessing is optional."
+                      : "Ready when you are.",
+            ),
           ),
-          h("button", { type: "button", onclick: () => ((ranking = []), render(data)), disabled: ranking.length === 0 }, "Start over"),
           h(
-            "button",
-            {
-              type: "button",
-              class: "primary",
-              disabled: !canSubmit,
-              onclick: async (e: Event) => {
-                (e.currentTarget as HTMLButtonElement).disabled = true;
-                try {
-                  const res = await api<RoundResp>(`/api/rounds/${id}/vote`, { body: { ranking, guesses } });
-                  stop();
-                  if (me) {
-                    me.stats.tastings += 1;
-                    me.stats.guessRight += res.myGuess?.right ?? 0;
-                    me.stats.guessTotal += res.myGuess?.total ?? 0;
+            "div",
+            { class: "row-buttons" },
+            h("button", { type: "button", onclick: () => ((ranking = []), render(data)), disabled: ranking.length === 0 }, "Start over"),
+            h(
+              "button",
+              {
+                type: "button",
+                class: "primary",
+                disabled: !canSubmit,
+                onclick: async (e: Event) => {
+                  (e.currentTarget as HTMLButtonElement).disabled = true;
+                  try {
+                    const res = await api<RoundResp>(`/api/rounds/${id}/vote`, { body: { ranking, guesses } });
+                    stop();
+                    if (me) {
+                      me.stats.tastings += 1;
+                      me.stats.guessRight += res.myGuess?.right ?? 0;
+                      me.stats.guessTotal += res.myGuess?.total ?? 0;
+                    }
+                    render(res);
+                    window.scrollTo({ top: 0, behavior: "smooth" });
+                  } catch (e2) {
+                    mount(err, errorBox((e2 as Error).message));
                   }
-                  render(res);
-                } catch (e2) {
-                  mount(err, errorBox((e2 as Error).message));
-                }
+                },
               },
-            },
-            "Submit and reveal",
+              "Reveal who wrote what",
+            ),
           ),
           err,
         );
@@ -441,12 +470,17 @@ async function roundPage(id: string) {
       h(
         "section",
         { class: "prompt-box" },
-        h("span", { class: `tag t-${data.round.task_type}` }, TASK_LABELS[data.round.task_type] ?? data.round.task_type),
-        h("p", { class: "meta" }, label),
+        h(
+          "div",
+          { class: "prompt-meta" },
+          h("span", { class: `tag t-${data.round.task_type}` }, TASK_LABELS[data.round.task_type] ?? data.round.task_type),
+          h("span", { class: "meta" }, label),
+        ),
         h("blockquote", {}, data.round.prompt),
       ),
+      ...(voted ? [revealSummary(data)] : []),
       cards,
-      controls,
+      ...(bar ? [bar] : []),
     );
   }
 
@@ -464,45 +498,71 @@ function answerCard(
   const myRanking = data.myRanking;
   const place = voted ? (myRanking?.indexOf(a.slot) ?? -1) + 1 : ranking.indexOf(a.slot) + 1;
   const clickable = !voted && a.status === "done";
+  const long = (a.text ?? "").length > 650;
+  const answer = h("div", { class: `answer${long ? " clip" : ""}` }, renderMarkdown(a.text ?? ""));
+  const more = long
+    ? (h(
+        "button",
+        {
+          type: "button",
+          class: "more",
+          onclick: (e: Event) => {
+            e.stopPropagation();
+            const open = answer.classList.toggle("open");
+            (e.currentTarget as HTMLElement).textContent = open ? "Show less" : "Show all";
+          },
+        },
+        "Show all",
+      ) as HTMLElement)
+    : null;
   const body =
     a.status === "done"
-      ? h("div", { class: "answer" }, renderMarkdown(a.text ?? ""))
+      ? h("div", { class: "answer-wrap" }, answer, more)
       : a.status === "failed"
         ? h("p", { class: "muted" }, "This model didn't answer in time. It sits this one out.")
         : h("div", { class: "pouring" }, h("span"), h("span"), h("span"));
 
-  // Before the reveal: guess who wrote it. After: was the guess right?
+  // Before the reveal: tap who you think wrote it. Each name goes to one answer.
   let guessEl: Node | null = null;
   if (!voted && a.status === "done") {
-    const sel = h(
-      "select",
-      {
-        class: "guess",
-        "aria-label": `Who wrote answer ${a.slot}?`,
-        onclick: (e: Event) => e.stopPropagation(),
-        onkeydown: (e: Event) => e.stopPropagation(),
-        onchange: (e: Event) => {
-          const v = (e.currentTarget as HTMLSelectElement).value;
-          if (v) guesses[a.slot] = v;
-          else delete guesses[a.slot];
-          rerender();
-        },
-      },
-      h("option", { value: "" }, "Who wrote this?"),
-      ...GUESSES.map((g) => h("option", { value: g.maker, selected: guesses[a.slot] === g.maker }, g.label)),
+    guessEl = h(
+      "div",
+      { class: "guesses", role: "group", "aria-label": `Who wrote answer ${a.slot}?` },
+      h("span", { class: "muted" }, "Who wrote it?"),
+      ...GUESSES.map((g) =>
+        h(
+          "button",
+          {
+            type: "button",
+            class: `pill${guesses[a.slot] === g.maker ? " on" : ""}`,
+            "aria-pressed": guesses[a.slot] === g.maker ? "true" : "false",
+            onclick: (e: Event) => {
+              e.stopPropagation();
+              if (guesses[a.slot] === g.maker) delete guesses[a.slot];
+              else {
+                for (const [s, m] of Object.entries(guesses)) if (m === g.maker) delete guesses[s];
+                guesses[a.slot] = g.maker;
+              }
+              rerender();
+            },
+            onkeydown: (e: Event) => e.stopPropagation(),
+          },
+          g.label,
+        ),
+      ),
     );
-    guessEl = sel;
   } else if (voted && a.maker && data.myGuess?.guesses[a.slot]) {
     const g = data.myGuess.guesses[a.slot]!;
     const right = g === a.maker;
-    guessEl = h("p", { class: right ? "guess-right" : "guess-wrong" }, right ? `You guessed ${guessLabel(g)}. Right.` : `You guessed ${guessLabel(g)}.`);
+    guessEl = h("p", { class: right ? "guess-right" : "guess-wrong" }, right ? `✓ You guessed ${guessLabel(g)}` : `✗ You guessed ${guessLabel(g)}`);
   }
 
-  return h(
+  const card = h(
     "article",
     {
       class: `cup${place ? " ranked" : ""}${clickable ? " clickable" : ""}${a.status === "failed" ? " failed" : ""}`,
       tabindex: clickable ? 0 : null,
+      "aria-label": clickable ? `Answer ${a.slot}. ${place ? `Ranked ${ordinal(place)}.` : "Tap to rank."}` : null,
       onclick: clickable
         ? () => {
             const i = ranking.indexOf(a.slot);
@@ -524,21 +584,23 @@ function answerCard(
       "header",
       {},
       h("span", { class: "slot" }, a.slot),
+      voted && a.model ? h("span", { class: "who" }, dot(a.maker), h("b", {}, a.model)) : clickable && !place ? h("span", { class: "muted tap" }, "Tap to rank") : null,
       place ? h("span", { class: "place" }, ordinal(place)) : null,
-      voted && a.model ? h("span", { class: "who" }, h("b", {}, a.model), ` · ${a.maker}`) : null,
     ),
-    guessEl,
     body,
+    guessEl,
     voted && a.status === "done"
       ? h(
           "footer",
           {},
-          h("span", {}, `⏱ ${fmtMs(a.latencyMs)}`),
+          h("span", {}, `${fmtMs(a.latencyMs)}`),
           h("span", {}, fmtCost(a.estCostUsd)),
-          a.firstPct != null && data.votes > 1 ? h("span", {}, `${a.firstPct}% of tasters put it first`) : null,
+          a.firstPct != null && data.votes > 1 ? h("span", {}, `${a.firstPct}% put it first`) : null,
         )
       : null,
   );
+  if (voted && a.maker) card.style.setProperty("--maker", makerColor(a.maker));
+  return card;
 }
 
 function ordinal(n: number) {
@@ -550,17 +612,19 @@ function revealSummary(data: RoundResp) {
   const bySlot = Object.fromEntries(done.map((a) => [a.slot, a]));
   const mine = data.myRanking ?? [];
   const top = bySlot[mine[0] ?? ""];
+  const fav = data.votes > 1 ? [...done].sort((x, y) => (y.firstPct ?? 0) - (x.firstPct ?? 0))[0] : undefined;
+
+  const figure = (label: string, value: Node | string, note?: string) =>
+    h("div", { class: "figure" }, h("span", { class: "label" }, label), h("span", { class: "value" }, value), note ? h("span", { class: "note" }, note) : null);
+  const figures = h(
+    "div",
+    { class: "figures" },
+    figure("Your favourite", top ? h("span", {}, dot(top.maker), top.model!) : "?"),
+    data.myGuess ? figure("Your guesses", `${data.myGuess.right} of ${data.myGuess.total}`, data.myGuess.right === data.myGuess.total ? "A perfect palate" : data.myGuess.right === 0 ? "Truly blind" : undefined) : figure("Your guesses", "None", "Guess next time"),
+    fav ? figure("Tasters' favourite", h("span", {}, dot(fav.maker), fav.model!), `${fav.firstPct}% of ${data.votes} put it first`) : figure("Tasters so far", String(data.votes)),
+  );
+
   const lines: Node[] = [];
-  if (top) lines.push(h("p", { class: "big" }, "Your top pick was ", h("b", {}, top.model!), "."));
-  if (data.myGuess) lines.push(h("p", {}, `You guessed ${data.myGuess.right} of ${data.myGuess.total} models right.`));
-
-  // The crowd's favourite, once others have tasted it too.
-  if (data.votes > 1) {
-    const fav = [...done].sort((x, y) => (y.firstPct ?? 0) - (x.firstPct ?? 0))[0];
-    if (fav) lines.push(h("p", {}, `${fav.firstPct}% of ${data.votes} tasters put ${fav.model} first.`));
-  }
-
-  // A friend's challenge: compare rankings.
   if (data.challenger) {
     const theirs = data.challenger.ranking;
     const same = mine.filter((s, i) => theirs[i] === s).length;
@@ -573,13 +637,12 @@ function revealSummary(data: RoundResp) {
           ? `Your friend also put ${top.model} first.`
           : `Your friend put ${theirTop?.model ?? "another model"} first.`,
         ` You agreed on ${same} of ${mine.length} places.`,
-        data.challenger.guessTotal ? ` They guessed ${data.challenger.guessRight} of ${data.challenger.guessTotal} right.` : "",
+        data.challenger.guessTotal ? ` They guessed ${data.challenger.guessRight} of ${data.challenger.guessTotal}.` : "",
       ),
     );
   }
-
   const fastest = [...done].sort((a, b) => (a.latencyMs ?? 1e9) - (b.latencyMs ?? 1e9))[0];
-  if (top && fastest && fastest.slot === top.slot) lines.push(h("p", { class: "muted" }, "It was also the fastest to answer."));
+  if (top && fastest && fastest.slot === top.slot) lines.push(h("p", { class: "muted" }, "Your favourite was also the fastest to answer."));
   else if (fastest) lines.push(h("p", { class: "muted" }, `The fastest was ${fastest.model}, at ${fmtMs(fastest.latencyMs)}.`));
 
   const shareBtn = h("button", { type: "button", class: "primary" }, "Challenge a friend") as HTMLButtonElement;
@@ -587,8 +650,9 @@ function revealSummary(data: RoundResp) {
   return h(
     "section",
     { class: "reveal" },
+    figures,
     ...lines,
-    h("div", { class: "row-buttons" }, shareBtn, h("a", { href: "#/board", class: "button" }, "See the leaderboard")),
+    h("div", { class: "row-buttons" }, shareBtn, h("a", { href: "#/board/everyone", class: "button" }, "See the blind leaderboard")),
   );
 }
 
@@ -615,14 +679,46 @@ async function shareRound(data: RoundResp, btn: HTMLButtonElement) {
 }
 
 // ---------- leaderboard ----------
+interface BarRow { model: string; maker: string; value: number; label: string; sub: string; badge?: string }
+
+// Bars read faster than a table: one row per model, the bar is its share of wins.
+function bars(rows: BarRow[]) {
+  return h(
+    "ol",
+    { class: "bars" },
+    ...rows.map((r, i) => {
+      const fill = h("span", { class: "fill" });
+      fill.style.width = `${Math.max(2, Math.round(r.value * 100))}%`;
+      fill.style.background = makerColor(r.maker);
+      return h(
+        "li",
+        { class: i === 0 ? "lead" : "" },
+        h("span", { class: "rank" }, i + 1),
+        h(
+          "div",
+          { class: "bar-body" },
+          h("div", { class: "bar-head" }, h("b", {}, r.model), r.badge ? h("span", { class: "badge" }, r.badge) : null, h("span", { class: "val" }, r.label)),
+          h("div", { class: "track" }, fill),
+          h("span", { class: "muted sub" }, r.sub),
+        ),
+      );
+    }),
+  );
+}
+
 async function boardPage(scope: "mine" | "crowd") {
-  const root = h("div", {}, h("p", { class: "muted" }, "Loading…"));
+  const root = h("div", { class: "boards" }, h("p", { class: "muted" }, "Loading…"));
   shell(
     h(
       "div",
-      { class: "tabs" },
-      h("a", { href: "#/board", class: scope === "mine" ? "on" : "" }, "Yours"),
-      h("a", { href: "#/board/everyone", class: scope === "crowd" ? "on" : "" }, "Everyone"),
+      { class: "board-head" },
+      h("h2", {}, scope === "crowd" ? "The blind leaderboard" : "Your leaderboard"),
+      h(
+        "div",
+        { class: "tabs" },
+        h("a", { href: "#/board", class: scope === "mine" ? "on" : "" }, "Yours"),
+        h("a", { href: "#/board/everyone", class: scope === "crowd" ? "on" : "" }, "Everyone"),
+      ),
     ),
     root,
   );
@@ -631,11 +727,14 @@ async function boardPage(scope: "mine" | "crowd") {
     const { boards } = await api<BoardResp>("/api/board");
     const filled = boards.filter((b) => b.rows.length);
     if (!filled.length)
-      return mount(root, h("p", { class: "muted" }, "No votes yet. Taste today's prompt to start your board."), h("a", { href: "#/today", class: "button primary" }, "Taste today's prompt"));
+      return mount(
+        root,
+        h("section", { class: "panel empty" }, h("h3", {}, "Your board fills up as you taste"), h("p", { class: "muted" }, "Rank one set of answers and your own ranking of the four models starts here."), h("a", { href: "#/today", class: "button primary" }, "Taste today's prompt")),
+      );
     const picks = h(
       "section",
       { class: "panel picks" },
-      h("h3", {}, "Who answers your asks right now"),
+      h("h3", {}, "Who answers when you ask"),
       h(
         "ul",
         {},
@@ -645,7 +744,7 @@ async function boardPage(scope: "mine" | "crowd") {
             {},
             h("span", { class: `tag t-${b.taskType}` }, TASK_LABELS[b.taskType] ?? b.taskType),
             h("b", {}, b.pick.model),
-            h("span", { class: "muted" }, b.pick.basis === "task" ? "" : b.pick.basis === "team" ? " (best overall, no votes here yet)" : " (default, no votes yet)"),
+            h("span", { class: "muted" }, b.pick.basis === "task" ? "" : b.pick.basis === "team" ? "best overall so far" : "default until you vote"),
           ),
         ),
       ),
@@ -658,33 +757,15 @@ async function boardPage(scope: "mine" | "crowd") {
           "section",
           { class: "panel" },
           h("h3", {}, h("span", { class: `tag t-${b.taskType}` }, TASK_LABELS[b.taskType] ?? b.taskType)),
-          h(
-            "table",
-            { class: "board" },
-            h("thead", {}, h("tr", {}, ...["#", "Model", "Elo", "Games", "Win rate", "Speed", "Avg cost"].map((c) => h("th", {}, c)))),
-            h(
-              "tbody",
-              {},
-              ...b.rows.map((r, i) =>
-                h(
-                  "tr",
-                  {},
-                  h("td", {}, i + 1),
-                  h(
-                    "td",
-                    {},
-                    h("b", {}, r.model),
-                    h("span", { class: "muted" }, ` ${r.maker}`),
-                    b.bestValue === r.model ? h("span", { class: "badge" }, "best value") : null,
-                  ),
-                  h("td", {}, r.elo),
-                  h("td", {}, r.games),
-                  h("td", {}, r.winRate == null ? "?" : `${Math.round(r.winRate * 100)}%`),
-                  h("td", {}, fmtMs(r.avgMs)),
-                  h("td", {}, fmtCost(r.avgCostUsd)),
-                ),
-              ),
-            ),
+          bars(
+            b.rows.map((r) => ({
+              model: r.model,
+              maker: r.maker,
+              value: r.winRate ?? 0,
+              label: `Elo ${r.elo}`,
+              sub: `${r.winRate == null ? "?" : Math.round(r.winRate * 100)}% wins in ${r.games} head-to-heads · ${fmtMs(r.avgMs)} · ${fmtCost(r.avgCostUsd)}`,
+              badge: b.bestValue === r.model ? "best value" : undefined,
+            })),
           ),
         ),
       ),
@@ -697,39 +778,24 @@ async function boardPage(scope: "mine" | "crowd") {
 
 async function crowdBoard(): Promise<Node[]> {
   const c = await api<CrowdResp>("/api/board?scope=crowd");
-  if (!c.overall.length) return [h("p", { class: "muted" }, "No votes yet. Be the first to taste today's prompt.")];
-  const table = (rows: CrowdRow[]) =>
-    h(
-      "table",
-      { class: "board" },
-      h("thead", {}, h("tr", {}, ...["#", "Model", "Win rate", "Head-to-heads"].map((x) => h("th", {}, x)))),
-      h(
-        "tbody",
-        {},
-        ...rows.map((r, i) =>
-          h(
-            "tr",
-            {},
-            h("td", {}, i + 1),
-            h("td", {}, h("b", {}, r.model), h("span", { class: "muted" }, ` ${r.maker}`)),
-            h("td", {}, `${Math.round(r.winRate * 100)}%`),
-            h("td", {}, r.games),
-          ),
-        ),
-      ),
-    );
+  if (!c.overall.length) return [h("section", { class: "panel empty" }, h("h3", {}, "No votes yet"), h("a", { href: "#/today", class: "button primary" }, "Be the first to taste"))];
+  const toBars = (rows: CrowdRow[]) =>
+    bars(rows.map((r) => ({ model: r.model, maker: r.maker, value: r.winRate, label: `${Math.round(r.winRate * 100)}%`, sub: `${r.games} head-to-heads` })));
   return [
     h(
       "section",
-      { class: "panel" },
-      h("h3", {}, "The blind leaderboard"),
-      h("p", { class: "muted" }, `Every blind vote from ${c.tasters} taster${c.tasters === 1 ? "" : "s"}, with no names or benchmarks in sight.`),
-      table(c.overall),
+      { class: "panel hero-board" },
+      h("p", { class: "muted" }, `Every blind vote from ${c.tasters} taster${c.tasters === 1 ? "" : "s"}. Nobody saw a model's name before ranking.`),
+      toBars(c.overall),
     ),
-    ...c.boards
-      .filter((b) => b.rows.length)
-      .map((b) => h("section", { class: "panel" }, h("h3", {}, h("span", { class: `tag t-${b.taskType}` }, TASK_LABELS[b.taskType] ?? b.taskType)), table(b.rows))),
-    h("p", { class: "fine" }, "Win rate is the share of head-to-head games a model won: each ranking of four answers counts as six games."),
+    h(
+      "div",
+      { class: "board-grid" },
+      ...c.boards
+        .filter((b) => b.rows.length)
+        .map((b) => h("section", { class: "panel" }, h("h3", {}, h("span", { class: `tag t-${b.taskType}` }, TASK_LABELS[b.taskType] ?? b.taskType)), toBars(b.rows))),
+    ),
+    h("p", { class: "fine" }, "The bar is the share of head-to-head games a model won: each ranking of four answers counts as six games."),
   ];
 }
 

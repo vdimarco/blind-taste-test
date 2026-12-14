@@ -58,3 +58,17 @@ export const SAMPLES: { taskType: string; prompt: string }[] = [
   { taskType: "code", prompt: "Write a JavaScript function that turns 'hello world' into 'Hello World'." },
   { taskType: "brainstorm", prompt: "Give 5 names for a newsletter about remote work. One line each." },
 ];
+
+// One colour per model maker, used for dots and bars after the reveal.
+export const MAKER_COLORS: Record<string, string> = {
+  Anthropic: "#d97757",
+  OpenAI: "#10a37f",
+  Google: "#4285f4",
+  "Qwen (open model)": "#7c5cff",
+};
+export const makerColor = (maker: string | undefined) => MAKER_COLORS[maker ?? ""] ?? "#8a8f98";
+export function dot(maker: string | undefined): HTMLElement {
+  const el = h("span", { class: "dot", "aria-hidden": "true" });
+  el.style.background = makerColor(maker);
+  return el;
+}

@@ -129,7 +129,7 @@ button.primary:hover:not(:disabled), .button.primary:hover { background: var(--g
 .prompt-box { display: grid; gap: 8px; }
 .prompt-box .meta { font-size: 0.95rem; }
 .prompt-box blockquote { margin: 0; font-family: "Space Grotesk", ui-sans-serif, sans-serif; font-size: clamp(1.2rem, 2.4vw, 1.55rem); line-height: 1.3; letter-spacing: -0.01em; white-space: pre-wrap; }
-.tasting { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 16px; }
+.tasting { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 18px; }
 .cup { position: relative; background: var(--paper); border: 2px solid var(--line); border-radius: var(--radius); padding: 16px; display: grid; gap: 12px; align-content: start; box-shadow: var(--shadow); transition: border-color 0.15s, transform 0.15s, box-shadow 0.15s; }
 .cup.clickable { cursor: pointer; }
 .cup.clickable:hover { border-color: var(--ink); }
@@ -148,7 +148,7 @@ select.guess { min-height: 40px; font-size: 0.92rem; padding: 6px 12px; border-r
 .guess-wrong { color: var(--muted); }
 
 /* Formatted answers */
-.answer { font-size: 0.97rem; line-height: 1.6; max-height: 460px; overflow: auto; overflow-wrap: anywhere; }
+.answer { font-size: 1rem; line-height: 1.6; overflow-wrap: anywhere; }
 .md > :first-child { margin-top: 0; }
 .md > :last-child { margin-bottom: 0; }
 .md p { margin: 0 0 0.7em; }
@@ -199,3 +199,76 @@ select.guess { min-height: 40px; font-size: 0.92rem; padding: 6px 12px; border-r
 }
 .eyebrow { display: block; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* ---- Round two of the design ---- */
+.dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; vertical-align: 0.05em; flex: none; }
+
+/* Prompt */
+.prompt-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+/* Cards */
+.cup { padding: 20px; gap: 14px; }
+.cup header { min-height: 40px; }
+.cup .tap { font-size: 0.88rem; }
+.cup.clickable:hover .tap { color: var(--ink); }
+.place { font-size: 1rem; padding: 6px 14px; }
+.who { flex-basis: auto; display: inline-flex; align-items: center; font-size: 1.05rem; }
+.revealed .cup { border-top: 6px solid var(--maker, var(--line)); }
+.revealed .cup.ranked { box-shadow: none; border-color: var(--line); border-top-color: var(--maker, var(--line)); }
+.answer.clip { max-height: 300px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.answer.clip.open { max-height: none; -webkit-mask-image: none; mask-image: none; }
+.answer-wrap { display: grid; gap: 6px; }
+.more { min-height: 36px; padding: 4px 12px; font-size: 0.88rem; border-style: dashed; }
+.guesses { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding-top: 12px; border-top: 1px solid var(--line); }
+.guesses .muted { margin-right: 4px; }
+.pill { min-height: 38px; padding: 4px 14px; font-size: 0.92rem; background: var(--mist); border-color: transparent; }
+.pill.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.guess-right, .guess-wrong { padding-top: 10px; border-top: 1px solid var(--line); }
+
+/* Action bar */
+.controls { display: none; }
+.actionbar {
+  position: sticky; bottom: 12px; z-index: 4;
+  display: flex; flex-wrap: wrap; gap: 12px 20px; align-items: center; justify-content: space-between;
+  padding: 12px 14px 12px 20px; border-radius: 20px;
+  background: var(--paper); border: 1px solid var(--line);
+  box-shadow: 0 12px 32px light-dark(rgb(11 11 16 / 12%), rgb(0 0 0 / 45%));
+}
+.actionbar.ready { border-color: var(--green); }
+.actionbar.ready .primary { background: var(--green); border-color: var(--green); color: var(--on-green); }
+.progress-row { display: grid; gap: 2px; }
+.steps-row { display: flex; gap: 14px; flex-wrap: wrap; }
+.progress { color: var(--muted); }
+.progress b { color: var(--ink); font-family: "Space Grotesk", ui-sans-serif, sans-serif; font-size: 1.1rem; }
+.progress.full b { color: var(--green-ink); }
+.hint { font-size: 0.88rem; }
+
+/* Reveal */
+.reveal { gap: 14px; }
+.figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 12px; }
+.figure { display: grid; gap: 2px; padding: 14px 16px; border-radius: 12px; background: var(--paper); }
+.figure .label { font-size: 0.88rem; color: var(--muted); }
+.figure .value { font-family: "Space Grotesk", ui-sans-serif, sans-serif; font-size: clamp(1.35rem, 2.6vw, 1.8rem); line-height: 1.15; letter-spacing: -0.02em; display: inline-flex; align-items: center; }
+.figure .note { font-size: 0.85rem; color: var(--muted); }
+.home-stats { margin-top: -8px; }
+.home-stats .figure { background: var(--mist); }
+
+/* Leaderboards */
+.board-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; }
+.board-head h2 { margin: 0; font-size: clamp(1.6rem, 3.4vw, 2.3rem); }
+.boards { display: grid; gap: 18px; }
+.board-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr)); gap: 18px; }
+.bars { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.bars li { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px; align-items: start; }
+.bars .rank { font-family: "Space Grotesk", ui-sans-serif, sans-serif; font-size: 1.2rem; color: var(--muted); line-height: 1.4; }
+.bars li.lead .rank { color: var(--green-ink); }
+.bar-body { display: grid; gap: 6px; }
+.bar-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.bar-head .val { margin-left: auto; font-family: "Space Grotesk", ui-sans-serif, sans-serif; font-weight: 500; }
+.track { height: 12px; border-radius: 6px; background: var(--mist); overflow: hidden; }
+.fill { display: block; height: 100%; border-radius: 6px; }
+.bars .sub { font-size: 0.85rem; }
+.hero-board .bars li.lead .bar-head b { font-size: 1.15rem; }
+.hero-board .track { height: 16px; }
+.empty { text-align: left; }
+.picks li .muted { font-size: 0.88rem; }
