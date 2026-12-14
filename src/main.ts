@@ -136,6 +136,15 @@ function welcome() {
       ),
       preview,
     ),
+    h(
+      "section",
+      { class: "explain" },
+      ...[
+        ["Taste blind", "Four answers to the same prompt, labelled only A to D. No logos, no names."],
+        ["Guess and rank", "Tap who you think wrote each one, then put them in order."],
+        ["Reveal and challenge", "See the models, their speed and cost, then send a friend the same four."],
+      ].map(([t, d]) => h("div", {}, h("h3", {}, t), h("p", { class: "muted" }, d))),
+    ),
   );
 }
 

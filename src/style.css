@@ -272,3 +272,51 @@ select.guess { min-height: 40px; font-size: 0.92rem; padding: 6px 12px; border-r
 .hero-board .track { height: 16px; }
 .empty { text-align: left; }
 .picks li .muted { font-size: 0.88rem; }
+
+/* Third pass: more room everywhere. */
+:root { --radius: 24px; }
+main { max-width: 1180px; padding: clamp(32px, 5vw, 64px) clamp(20px, 6vw, 48px) 120px; gap: clamp(32px, 4vw, 48px); }
+.nav { padding: 20px clamp(20px, 6vw, 48px); gap: 8px; }
+h1 { margin-bottom: 20px; }
+h2 { margin-bottom: 14px; }
+.hero { margin-top: calc(-1 * clamp(32px, 5vw, 64px)); padding: clamp(48px, 9vw, 120px) clamp(20px, 6vw, 96px); gap: clamp(32px, 5vw, 72px); }
+.hero .lede { margin-bottom: 28px; font-size: clamp(1.05rem, 1.6vw, 1.2rem); }
+.steps { gap: 12px; margin-bottom: 32px; }
+.preview { gap: 20px; }
+.preview .cup { padding: 24px; }
+.explain { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: clamp(24px, 4vw, 48px); padding: clamp(16px, 3vw, 40px) 0; }
+.explain h3 { font-size: 1.35rem; margin-bottom: 8px; }
+.explain p { margin: 0; }
+.panel { padding: clamp(24px, 4vw, 40px); gap: 20px; }
+.list { gap: 12px; }
+.row { padding: 18px 22px; border-radius: 18px; gap: 4px 16px; }
+.workbench { gap: 20px; }
+.chips, .samples, .row-buttons { gap: 10px; }
+.daily { padding: clamp(28px, 5vw, 48px); }
+.daily blockquote { font-size: clamp(1.4rem, 3vw, 2rem); }
+.prompt-box { gap: 14px; }
+.prompt-box blockquote { font-size: clamp(1.45rem, 3vw, 2.5rem); line-height: 1.15; max-width: 26em; }
+.tasting { gap: 28px; }
+.cup { padding: clamp(22px, 3vw, 32px); gap: 18px; border-radius: var(--radius); }
+.slot { width: 48px; height: 48px; border-radius: 14px; font-size: 1.35rem; }
+.cup footer { gap: 8px 24px; padding-top: 18px; font-size: 0.92rem; }
+.guesses { gap: 10px; padding-top: 18px; }
+.pill { min-height: 44px; padding: 6px 18px; }
+.md p, .md ul, .md ol, .md pre, .md blockquote { margin-bottom: 0.9em; }
+.md li { margin-bottom: 0.3em; }
+.md pre { padding: 16px 18px; border-radius: 14px; }
+.actionbar { bottom: 20px; padding: 18px 20px 18px 28px; border-radius: 24px; gap: 16px 28px; }
+.reveal { padding: clamp(28px, 4vw, 48px); gap: 28px; border-radius: 28px; }
+.figures { gap: 20px; }
+.figure { padding: 24px 28px; border-radius: 20px; gap: 6px; }
+.figure .value { font-size: clamp(1.5rem, 2.8vw, 2rem); }
+.home-stats { margin-top: 0; }
+.board-head { gap: 16px; }
+.boards, .board-grid { gap: 28px; }
+.bars { gap: 20px; }
+.bars li { gap: 16px; }
+.tabs { gap: 10px; }
+@media (max-width: 640px) {
+  .cup { padding: 20px; }
+  .actionbar { bottom: 12px; padding: 14px 16px; }
+}
