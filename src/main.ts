@@ -123,7 +123,7 @@ async function homePage() {
   const history = h("div", { class: "list" });
   const daily = h("section", { class: "panel daily" }, h("p", { class: "muted" }, "Pouring today's taste…"));
   const stats = me?.stats.guessTotal
-    ? h("p", { class: "stats" }, `You've guessed ${me.stats.guessRight} of ${me.stats.guessTotal} models right across ${me.stats.tastings} tastings.`)
+    ? h("p", { class: "stats" }, `You've guessed ${me.stats.guessRight} of ${me.stats.guessTotal} models right across ${me.stats.tastings} tasting${me.stats.tastings === 1 ? "" : "s"}.`)
     : h("span");
   shell(
     daily,
