@@ -21,7 +21,7 @@ function req(path: string, opts: { method?: string; token?: string; body?: unkno
 }
 
 d("API with a real database", () => {
-  let teams: Handler, me: Handler, rounds: Handler, round: Handler, answer: Handler, vote: Handler, board: Handler, ask: Handler;
+  let teams: Handler, me: Handler, rounds: Handler, round: Handler, answer: Handler, vote: Handler, board: Handler, ask: Handler, daily: Handler, share: Handler;
   const seen: string[] = [];
 
   beforeAll(async () => {
@@ -55,6 +55,8 @@ d("API with a real database", () => {
     vote = (await import("../netlify/functions/vote.js")).default as Handler;
     board = (await import("../netlify/functions/board.js")).default as Handler;
     ask = (await import("../netlify/functions/ask.js")).default as Handler;
+    daily = (await import("../netlify/functions/daily.js")).default as Handler;
+    share = (await import("../netlify/functions/share.js")).default as Handler;
   });
 
   afterAll(() => vi.unstubAllGlobals());
@@ -132,7 +134,7 @@ d("API with a real database", () => {
 
     const benVote = await vote(req(`/api/rounds/${roundId}/vote`, { token: ben, body: { ranking: [...done].reverse() } }), ctx({ id: roundId }));
     expect(benVote.status).toBe(200);
-    expect((await benVote.json()).voters.sort()).toEqual(["Ana", "Ben"]);
+    expect((await benVote.json()).votes).toBe(2);
   });
 
   it("builds the board and lists tastings", async () => {
@@ -196,5 +198,63 @@ d("API with a real database", () => {
     expect(m.member.displayName).toBe("You");
     const list = await (await rounds(req("/api/rounds", { token: j.token }))).json();
     expect(list.rounds).toHaveLength(0);
+  });
+
+  it("serves one daily taste to everyone and scores guesses", async () => {
+    const d1 = await (await daily(req("/api/daily", { token: ana }))).json();
+    const d2 = await (await daily(req("/api/daily", { token: outsider }))).json();
+    expect(d1.id).toBe(d2.id);
+
+    // Anyone can pour and see it; nobody sees models before voting.
+    await Promise.all(["A", "B", "C", "D"].map((s) => answer(req(`/api/rounds/${d1.id}/answers/${s}`, { method: "POST", token: outsider }), ctx({ id: d1.id, slot: s }))));
+    const view = await (await round(req(`/api/rounds/${d1.id}`, { token: ana }), ctx({ id: d1.id }))).json();
+    expect(view.round.visibility).toBe("daily");
+    expect(view.round.isMine).toBe(false);
+    const done = view.answers.filter((a: { status: string }) => a.status === "done").map((a: { slot: string }) => a.slot);
+    expect(done).toHaveLength(3);
+
+    // Guess right for every slot by reading the makers back after a throwaway vote by the outsider.
+    const first = await (await vote(req(`/api/rounds/${d1.id}/vote`, { token: outsider, body: { ranking: done, guesses: { [done[0]]: "Nobody" } } }), ctx({ id: d1.id }))).json();
+    expect(first.myGuess).toBeNull();
+    const makers = Object.fromEntries(first.answers.filter((a: { status: string }) => a.status === "done").map((a: { slot: string; maker: string }) => [a.slot, a.maker]));
+    const guesses = { ...makers, [done[0]]: makers[done[1]] };
+    const v = await (await vote(req(`/api/rounds/${d1.id}/vote`, { token: ana, body: { ranking: [...done].reverse(), guesses } }), ctx({ id: d1.id }))).json();
+    expect(v.myGuess).toMatchObject({ right: 2, total: 3 });
+    expect(v.votes).toBe(2);
+    const sumFirst = v.answers.reduce((s: number, a: { firstPct?: number | null }) => s + (a.firstPct ?? 0), 0);
+    expect(sumFirst).toBe(100);
+
+    const m = await (await me(req("/api/me", { token: ana }))).json();
+    expect(m.stats.guessRight).toBeGreaterThanOrEqual(2);
+  });
+
+  it("shares a private tasting as a friend challenge", async () => {
+    const r = await (await rounds(req("/api/rounds", { token: outsider, body: { taskType: "email", prompt: "Say hello warmly." } }))).json();
+    await Promise.all(["A", "B", "C", "D"].map((s) => answer(req(`/api/rounds/${r.id}/answers/${s}`, { method: "POST", token: outsider }), ctx({ id: r.id, slot: s }))));
+    // Private: a stranger can't see or vote on it.
+    expect((await round(req(`/api/rounds/${r.id}`, { token: ben }), ctx({ id: r.id }))).status).toBe(404);
+    expect((await share(req(`/api/rounds/${r.id}/share`, { method: "POST", token: ben }), ctx({ id: r.id }))).status).toBe(404);
+
+    const view = await (await round(req(`/api/rounds/${r.id}`, { token: outsider }), ctx({ id: r.id }))).json();
+    const done = view.answers.filter((a: { status: string }) => a.status === "done").map((a: { slot: string }) => a.slot);
+    await vote(req(`/api/rounds/${r.id}/vote`, { token: outsider, body: { ranking: done } }), ctx({ id: r.id }));
+    const sh = await share(req(`/api/rounds/${r.id}/share`, { method: "POST", token: outsider }), ctx({ id: r.id }));
+    expect((await sh.json()).visibility).toBe("shared");
+
+    const friendView = await (await round(req(`/api/rounds/${r.id}`, { token: ben }), ctx({ id: r.id }))).json();
+    expect(friendView.round.isMine).toBe(false);
+    expect(friendView.challenger).toBeNull();
+    for (const a of friendView.answers) expect(a).not.toHaveProperty("model");
+    const fv = await (await vote(req(`/api/rounds/${r.id}/vote`, { token: ben, body: { ranking: done } }), ctx({ id: r.id }))).json();
+    expect(fv.challenger.ranking).toEqual(done);
+  });
+
+  it("builds the crowd leaderboard from everyone's votes", async () => {
+    const c = await (await board(req("/api/board?scope=crowd", { token: ana }))).json();
+    expect(c.tasters).toBeGreaterThanOrEqual(3);
+    expect(c.overall.length).toBeGreaterThan(0);
+    for (const r of c.overall) expect(r.winRate).toBeGreaterThanOrEqual(0);
+    const email = c.boards.find((b: { taskType: string }) => b.taskType === "email");
+    expect(email.rows.length).toBeGreaterThan(0);
   });
 });

@@ -6,6 +6,14 @@ Then just ask. Each new prompt goes to your current winner for that kind of task
 
 Built for Netlify Unwrapped, week 2 (work tools).
 
+## Ways to play
+
+- **Today's blind taste:** one prompt a day for everyone. The four answers are poured once and shared, so a new visitor sees answers instantly and costs almost nothing.
+- **Guess the model:** before the reveal, guess who wrote each answer: Claude, GPT, Gemini or Qwen. Your running score shows on the home page.
+- **Challenge a friend:** after any reveal, share a link. Your friend tastes the same four answers blind, then sees how your rankings compare.
+- **The blind leaderboard:** every visitor's votes combined, per kind of task, beside your own.
+- **Sample prompts:** one tap fills the prompt box, so a first visit needs no typing.
+
 ## How it uses Netlify
 
 - **AI Gateway** sends each prompt to Claude Sonnet 5.5, GPT-6.1 Sol, Gemini 3.8 Flash and Qwen4 35B (through OpenRouter). There are no API keys in this repo: AI Gateway injects each provider's key and base URL into the functions.

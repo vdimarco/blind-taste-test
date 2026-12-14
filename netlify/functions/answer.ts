@@ -14,19 +14,20 @@ export default (req: Request, context: Context) =>
     if (req.method !== "POST") throw new HttpError(405, "Use POST.");
     const me = await requireMember(req);
     const { id, slot } = context.params as { id: string; slot: string };
+    if (!/^[0-9a-f-]{36}$/i.test(id)) throw new HttpError(404, "No such tasting.");
 
     // Claim the slot. A run stuck for over 2 minutes can be claimed again.
     const claimed = await db().sql<Row>`
       UPDATE answers a SET status = 'running', started_at = now()
       FROM rounds r
-      WHERE a.round_id = r.id AND r.id = ${id} AND r.team_id = ${me.team_id} AND a.slot = ${slot}
+      WHERE a.round_id = r.id AND r.id = ${id} AND (r.team_id = ${me.team_id} OR r.visibility <> 'private') AND a.slot = ${slot}
         AND (a.status = 'pending' OR (a.status = 'running' AND a.started_at < now() - interval '2 minutes'))
       RETURNING a.id, a.model, a.status, a.text, r.prompt`;
     const row = claimed[0];
     if (!row) {
       const [cur] = await db().sql<{ status: string; text: string | null }>`
         SELECT a.status, a.text FROM answers a JOIN rounds r ON r.id = a.round_id
-        WHERE r.id = ${id} AND r.team_id = ${me.team_id} AND a.slot = ${slot}`;
+        WHERE r.id = ${id} AND (r.team_id = ${me.team_id} OR r.visibility <> 'private') AND a.slot = ${slot}`;
       if (!cur) throw new HttpError(404, "No such tasting.");
       return json({ slot, status: cur.status, text: cur.text });
     }

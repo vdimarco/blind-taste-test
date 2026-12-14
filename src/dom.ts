@@ -41,3 +41,20 @@ export function fmtCost(usd: number | null | undefined): string {
   if (usd < 0.01) return `${(usd * 100).toFixed(2)}¢`;
   return `$${usd.toFixed(3)}`;
 }
+
+// Guess-the-model choices: the name a taster knows, mapped to the maker the server stores.
+export const GUESSES: { label: string; maker: string }[] = [
+  { label: "Claude", maker: "Anthropic" },
+  { label: "GPT", maker: "OpenAI" },
+  { label: "Gemini", maker: "Google" },
+  { label: "Qwen", maker: "Qwen (open model)" },
+];
+export const guessLabel = (maker: string) => GUESSES.find((g) => g.maker === maker)?.label ?? maker;
+
+// One example per kind of task, so a first visit needs no typing.
+export const SAMPLES: { taskType: string; prompt: string }[] = [
+  { taskType: "email", prompt: "Write a two-line reply turning down a meeting invite, kindly but firmly." },
+  { taskType: "summary", prompt: "Explain what a 401(k) match is to a new hire in two sentences." },
+  { taskType: "code", prompt: "Write a JavaScript function that turns 'hello world' into 'Hello World'." },
+  { taskType: "brainstorm", prompt: "Give 5 names for a newsletter about remote work. One line each." },
+];

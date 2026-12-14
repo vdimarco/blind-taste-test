@@ -122,3 +122,18 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 .picks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .picks li { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .hero .primary.big { font-size: 1.1rem; padding: 14px 28px; margin-top: 8px; }
+
+/* Daily, guesses, samples, tabs */
+.daily { border-color: var(--gold); }
+.daily blockquote { margin: 0; font-family: ui-serif, Georgia, serif; font-size: 1.15rem; }
+.eyebrow { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+.stats { margin: 0; color: var(--muted); }
+.samples { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sample { font-size: 0.85rem; padding: 6px 12px; }
+select.guess { font: inherit; font-size: 0.85rem; padding: 4px 8px; border-radius: 999px; border: 1px solid var(--line); background: var(--paper); color: var(--ink); justify-self: start; }
+.guess-right, .guess-wrong { margin: 0; font-size: 0.85rem; }
+.guess-right { color: #2f7d4f; }
+.guess-wrong { color: var(--muted); }
+.tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.tabs a { text-decoration: none; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink); }
+.tabs a.on { background: var(--ink); color: var(--paper); }
